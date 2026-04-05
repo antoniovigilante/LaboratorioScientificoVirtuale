@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtuaLab - Hooke Orizzontale V3</title>
+    <style>
+        :root {
+            --dark: #2C3E50; --light: #ECF0F1; --bg-color: #1a252f;
+            --spring: #bdc3c7; --disp: #3498DB; --k-color: #f1c40f;
+            --force-app: #e67e22; /* Arancione per Forza Applicata */
+            --force-el: #FF416C;  /* Rosso per Forza Elastica */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, var(--dark), var(--bg-color));
+            color: var(--light); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        h1 { text-align: center; color: #f1c40f; font-size: 2.2em; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; }
+        .container { background: rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 20px; max-width: 1000px; margin: 0 auto; box-sizing: border-box; display: block; width: 100%;}
+        
+        .theory-panel { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 15px; text-align: center; margin-bottom: 20px; border: 2px solid rgba(255,255,255,0.1); }
+        .theory-panel h2 { margin-top: 0; color: #f39c12; font-size: 1.2em; }
+        .formula-box { font-family: monospace; font-size: 1.2em; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; display: inline-block; line-height: 1.5;}
+
+        .canvas-wrapper { width: 100%; margin: 0 auto 20px auto; background: white; border-radius: 15px; padding: 10px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); box-sizing: border-box; text-align: center; }
+        canvas { background: #f8f9fa; border-radius: 10px; display: block; margin: 0 auto; width: 100%; height: auto; border: 1px solid #ddd; }
+
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+        
+        .control-group { background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 15px; border-left: 5px solid; transition: 0.3s; }
+        .group-k { border-left-color: var(--k-color); } 
+        .group-x { border-left-color: var(--disp); }
+        .group-f { border-left-color: var(--force-app); }
+        
+        .control-group h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.1em; }
+        label { display: block; font-size: 0.85em; font-weight: bold; color: #ccc; margin-bottom: 4px; }
+
+        .custom-input-group { display: flex; align-items: center; background: var(--light); border-radius: 8px; border: 2px solid #555; height: 40px; margin-bottom: 10px; overflow: hidden;}
+        .btn-step { background: #bdc3c7; border: none; color: var(--dark); font-size: 1.5em; font-weight: bold; width: 45px; height: 100%; cursor: pointer; touch-action: manipulation; }
+        .btn-step:active { background: #95a5a6; }
+        .custom-input-group input { flex: 1; width: 100%; height: 100%; border: none; text-align: center; font-size: 1.1em; font-weight: bold; color: var(--dark); background: transparent; touch-action: manipulation; }
+        
+        select { width: 100%; padding: 12px; font-size: 1.1em; font-weight: bold; border-radius: 8px; border: 2px solid #555; background: var(--light); color: var(--dark); margin-bottom: 15px; cursor: pointer;}
+
+        .results-panel { background: rgba(0,0,0,0.4); border: 2px dashed #ccc; padding: 15px; border-radius: 15px; text-align: center; transition: 0.3s;}
+        .res-title { margin: 0; color: #ccc; font-size: 1.1em; font-weight: bold;}
+        .res-val { display: block; font-size: 1.6em; font-weight: bold; margin-top: 5px; font-family: monospace;}
+        .res-sub { font-size: 0.9em; color: #aaa; margin-top: 10px; }
+
+        .btn-back { background: transparent; border: 2px solid #bdc3c7; color: #bdc3c7; padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: #bdc3c7; color: var(--dark); }
+
+        @media (min-width: 900px) { .container { display: flex; flex-direction: row; } .canvas-wrapper { width: 60%; margin: 0 30px 0 0; } .controls { width: 40%; } }
+    </style>
+</head>
+<body>
+
+    <h1>↔️ Hooke Orizzontale</h1>
+
+    <div class="container">
+        
+        <div class="canvas-wrapper">
+            <canvas id="hookeCanvas" width="800" height="400"></canvas>
+        </div>
+
+        <div class="controls">
+            
+            <a href="index.html" class="btn-back">◀ Torna al Portale</a>
+
+            <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 15px; margin-bottom: 15px;">
+                <label style="color: white; font-size: 1em;">❓ Cosa vuoi calcolare? (Incognita)</label>
+                <select id="calcMode" onchange="updateMode()" style="margin-bottom: 0;">
+                    <option value="F">Calcola Forze ( Fa ed Fel )</option>
+                    <option value="K">Calcola Costante Elastica ( k )</option>
+                    <option value="X">Calcola Spostamento ( x )</option>
+                </select>
+            </div>
+
+            <div class="theory-panel">
+                <h2>📚 Equilibrio del Sistema</h2>
+                <div class="formula-box" id="formulaDisplay">
+                    </div>
+            </div>
+
+            <div class="control-group group-k" id="box-k">
+                <h3 style="color: var(--k-color);">Costante Elastica (k)</h3>
+                <label>Rigidezza della molla (N/m)</label>
+                <div class="custom-input-group">
+                    <button class="btn-step" onclick="stepValue('valK', -10, 10, 500)">-</button>
+                    <input type="text" inputmode="decimal" id="valK" value="50" oninput="safeCalculate()">
+                    <button class="btn-step" onclick="stepValue('valK', 10, 10, 500)">+</button>
+                </div>
+            </div>
+
+            <div class="control-group group-x" id="box-x">
+                <h3 style="color: var(--disp);">Spostamento (x)</h3>
+                <label>Metri (Positivo=Tira a dx, Negativo=Spinge a sx)</label>
+                <div class="custom-input-group">
+                    <button class="btn-step" onclick="stepValue('valX', -0.5, -4, 4)">-</button>
+                    <input type="text" inputmode="decimal" id="valX" value="2.0" oninput="safeCalculate()">
+                    <button class="btn-step" onclick="stepValue('valX', 0.5, -4, 4)">+</button>
+                </div>
+            </div>
+
+            <div class="control-group group-f" id="box-f" style="display: none;">
+                <h3 style="color: var(--force-app);">Forza Applicata (Fa)</h3>
+                <label>Newton (Positiva=Tira a dx, Negativa=Spinge a sx)</label>
+                <div class="custom-input-group">
+                    <button class="btn-step" onclick="stepValue('valF', -10, -500, 500)">-</button>
+                    <input type="text" inputmode="decimal" id="valF" value="100.0" oninput="safeCalculate()">
+                    <button class="btn-step" onclick="stepValue('valF', 10, -500, 500)">+</button>
+                </div>
+            </div>
+
+            <div class="results-panel" id="resPanel">
+                <p class="res-title" id="resTitle">Risultato</p>
+                <span class="res-val" id="resValue">0.00</span>
+                <div class="res-sub" id="resSub">--</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        var canvas = document.getElementById('hookeCanvas');
+        var ctx = canvas.getContext('2d');
+
+        var cForceEl = '#FF416C'; var cForceApp = '#e67e22'; var cDisp = '#3498DB'; var cK = '#f1c40f';
+
+        function getSafeValue(id) {
+            var val = document.getElementById(id).value;
+            if (!val) return 0;
+            return parseFloat(val.toString().replace(',', '.')) || 0;
+        }
+
+        function stepValue(id, step, min, max) {
+            var val = getSafeValue(id);
+            val += step;
+            if (val < min) val = min;
+            if (val > max) val = max;
+            document.getElementById(id).value = (id === 'valK') ? Math.round(val) : val.toFixed(1);
+            safeCalculate();
+        }
+
+        function updateMode() {
+            var mode = document.getElementById('calcMode').value;
+            var boxK = document.getElementById('box-k');
+            var boxX = document.getElementById('box-x');
+            var boxF = document.getElementById('box-f');
+            var formDisp = document.getElementById('formulaDisplay');
+            var resPanel = document.getElementById('resPanel');
+            var resTitle = document.getElementById('resTitle');
+
+            boxK.style.display = 'block'; boxX.style.display = 'block'; boxF.style.display = 'block';
+
+            if (mode === 'F') {
+                boxF.style.display = 'none';
+                formDisp.innerHTML = `<span style="color: ${cForceApp};">Fa</span> = <span style="color: ${cK};">k</span> &middot; <span style="color: ${cDisp};">x</span><br><span style="color: ${cForceEl};">Fel</span> = -<span style="color: ${cK};">k</span> &middot; <span style="color: ${cDisp};">x</span>`;
+                resPanel.style.borderColor = cForceApp;
+                resTitle.innerText = "Forze in Gioco";
+            } 
+            else if (mode === 'K') {
+                boxK.style.display = 'none';
+                formDisp.innerHTML = `<span style="color: ${cK};">k</span> = | <span style="color: ${cForceApp};">Fa</span> / <span style="color: ${cDisp};">x</span> |`;
+                resPanel.style.borderColor = cK;
+                resTitle.innerText = "Costante Elastica ( k )";
+                document.getElementById('resValue').style.color = cK;
+            } 
+            else if (mode === 'X') {
+                boxX.style.display = 'none';
+                formDisp.innerHTML = `<span style="color: ${cDisp};">x</span> = <span style="color: ${cForceApp};">Fa</span> / <span style="color: ${cK};">k</span>`;
+                resPanel.style.borderColor = cDisp;
+                resTitle.innerText = "Spostamento ( x )";
+                document.getElementById('resValue').style.color = cDisp;
+            }
+
+            safeCalculate();
+        }
+
+        function safeCalculate() {
+            var mode = document.getElementById('calcMode').value;
+            var k = getSafeValue('valK');
+            var x = getSafeValue('valX');
+            var fa = getSafeValue('valF'); // Forza Applicata
+            var fel = 0; // Forza Elastica
+            
+            var resultText = "";
+            var subText = "";
+
+            if (mode === 'F') {
+                fa = k * x;
+                fel = -fa;
+                resultText = `<span style="color:${cForceApp}">Fa = ${fa.toFixed(1)} N</span><br><span style="color:${cForceEl}">Fel = ${fel.toFixed(1)} N</span>`;
+                subText = "Il sistema è in equilibrio (Fa + Fel = 0)";
+            } 
+            else if (mode === 'K') {
+                if (Math.abs(x) < 0.01) { k = 0; fa = 0; fel = 0; } 
+                else {
+                    k = Math.abs(fa / x);
+                    // Correggiamo i segni se l'utente li ha messi sbagliati
+                    fa = k * x; 
+                    fel = -fa;
+                    document.getElementById('valF').value = fa.toFixed(1); 
+                }
+                resultText = k.toFixed(2) + " N/m";
+                subText = `Forza Applicata: ${fa.toFixed(1)} N | Forza Elastica: ${fel.toFixed(1)} N`;
+            } 
+            else if (mode === 'X') {
+                if (Math.abs(k) < 0.01) { x = 0; } 
+                else {
+                    x = fa / k;
+                    fel = -fa;
+                }
+                resultText = x.toFixed(2) + " m";
+                subText = `Forza Elastica (Fel) di risposta: ${fel.toFixed(1)} N`;
+            }
+
+            if(mode !== 'F') document.getElementById('resValue').innerHTML = resultText;
+            else document.getElementById('resValue').innerHTML = resultText;
+            
+            document.getElementById('resSub').innerText = subText;
+
+            drawHooke(k, x, fa, fel);
+        }
+
+        function drawHooke(k, x, fa, fel) {
+            ctx.clearRect(0, 0, 800, 400);
+
+            var wallX = 100;
+            var cy = 200; 
+            var restX = 400; 
+            
+            var visualX = Math.max(-3.5, Math.min(x, 3.5)); 
+            var blockX = restX + (visualX * 80); 
+
+            // Pavimento e Linea di riposo
+            ctx.beginPath(); ctx.strokeStyle = '#e0e0e0'; ctx.lineWidth = 2;
+            ctx.moveTo(0, cy + 50); ctx.lineTo(800, cy + 50); ctx.stroke();
+
+            ctx.beginPath(); ctx.strokeStyle = '#888'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
+            ctx.moveTo(restX, 50); ctx.lineTo(restX, 350); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#aaa'; ctx.font = '16px Arial'; ctx.fillText('x = 0', restX - 20, 40);
+
+            // Muro
+            ctx.fillStyle = '#7f8c8d'; ctx.fillRect(wallX - 40, 50, 40, 300);
+
+            // Molla
+            ctx.beginPath(); ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = Math.max(2, Math.min(k / 10, 15)); 
+            ctx.moveTo(wallX, cy);
+            var coils = 12; var coilWidth = (blockX - wallX) / coils;
+            for(var i=0; i<coils; i++) {
+                ctx.lineTo(wallX + i*coilWidth + coilWidth/2, cy + (i%2===0 ? 30 : -30));
+                ctx.lineTo(wallX + (i+1)*coilWidth, cy);
+            }
+            ctx.stroke();
+
+            // Blocco (Disegnato DOPO la molla)
+            ctx.fillStyle = '#2c3e50'; ctx.fillRect(blockX - 40, cy - 40, 80, 80);
+            ctx.strokeStyle = '#34495e'; ctx.lineWidth = 4; ctx.strokeRect(blockX - 40, cy - 40, 80, 80);
+
+            // VETTORI
+            if (Math.abs(x) > 0.1 || Math.abs(fa) > 0.1) {
+                
+                // Spostamento X (Azzurro) in basso
+                if (Math.abs(x) > 0.1) {
+                    var startDisp = restX;
+                    var endDisp = blockX; 
+                    drawArrow(startDisp, cy + 90, endDisp, cy + 90, cDisp, 'x');
+                }
+
+                // Forza Elastica Fel (Rosso) - Ancorata al lato sinistro del blocco (dove c'è la molla)
+                if (Math.abs(fel) > 0.1) {
+                    var startFel = blockX - 40; 
+                    var visFel = Math.max(-150, Math.min(fel, 150)); 
+                    drawArrow(startFel, cy - 15, startFel + visFel, cy - 15, cForceEl, 'Fel');
+                }
+
+                // Forza Applicata Fa (Arancione) - Ancorata al lato destro del blocco (dove idealmente si tira/spinge)
+                if (Math.abs(fa) > 0.1) {
+                    var startFa = blockX + 40; 
+                    var visFa = Math.max(-150, Math.min(fa, 150)); 
+                    drawArrow(startFa, cy + 15, startFa + visFa, cy + 15, cForceApp, 'Fa');
+                }
+            }
+        }
+
+        function drawArrow(startX, startY, endX, endY, color, label) {
+            var headlen = 15; var dx = endX - startX; var dy = endY - startY; var angle = Math.atan2(dy, dx);
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 5; 
+            ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+            ctx.beginPath(); ctx.fillStyle = color;
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headlen * Math.cos(angle + Math.PI / 6), endY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(endX, endY); ctx.fill();
+
+            if (label) {
+                ctx.fillStyle = color; ctx.font = 'bold 20px Arial';
+                var textX = endX + (dx > 0 ? 10 : -10 - (label.length * 10)); // Offset basato sulla direzione
+                ctx.fillText(label, textX, startY - 15);
+            }
+        }
+
+        window.onload = function() { updateMode(); };
+    </script>
+</body>
+</html>

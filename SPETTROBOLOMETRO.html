@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtuaLab - Lo Spettrobolometro (1900)</title>
+    
+    <style>
+        :root {
+            --dark: #1a1a2e; --light: #e0e0e0; --bg-color: #16213e;
+            --brass: #b5a642; /* Ottone ottocentesco */
+            --wood: #5c4033;  /* Legno scuro */
+            --highlight: #e94560;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), var(--dark));
+            color: var(--light); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        h1 { text-align: center; color: var(--brass); font-size: 2.2em; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 2px;}
+
+        .container {
+            background: rgba(0, 0, 0, 0.4); border-radius: 20px; padding: 20px;
+            max-width: 1000px; width: 100%; box-shadow: 0 15px 35px rgba(0,0,0,0.8); border: 2px solid #333; box-sizing: border-box; display: block; 
+        }
+
+        .canvas-wrapper { width: 100%; background: #0a0a0a; border-radius: 10px; padding: 10px; box-shadow: inset 0 0 20px #000; box-sizing: border-box; text-align: center; position: relative; margin-bottom: 20px; border: 2px solid var(--wood);}
+        .canvas-title { color: var(--brass); margin-top: 0; margin-bottom: 10px; font-size: 1.2em; font-weight: bold; font-family: monospace;}
+        canvas { background: transparent; display: block; margin: 0 auto; width: 100%; height: auto; }
+        
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+        
+        .control-group { background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 10px; border-left: 5px solid var(--brass); }
+
+        .control-group h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.1em; color: var(--brass); }
+        label { display: block; font-size: 0.9em; font-weight: bold; color: #ccc; margin-bottom: 4px; }
+
+        input[type="range"] { width: 100%; cursor: pointer; margin-top: 10px; margin-bottom: 10px; height: 12px; background: #333; border-radius: 5px; outline: none; -webkit-appearance: none; border: 1px solid #555;}
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 30px; border-radius: 3px; background: var(--brass); cursor: pointer; box-shadow: -2px 0 5px rgba(0,0,0,0.5);}
+
+        /* Galvanometro (Strumento di misura) */
+        .galvanometer {
+            background: #e0e0e0; color: #000; border: 8px solid var(--brass); border-radius: 50%;
+            width: 150px; height: 150px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.8); position: relative;
+        }
+        .galva-value { font-family: monospace; font-size: 2em; font-weight: bold; }
+        .galva-label { font-size: 0.8em; font-weight: bold; color: #555; text-transform: uppercase;}
+
+        .btn-back { background: transparent; border: 2px solid var(--brass); color: var(--brass); padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: var(--brass); color: #000; }
+
+        .flex-row { display: flex; gap: 20px; flex-wrap: wrap;}
+        .flex-col { flex: 1; min-width: 300px;}
+
+        @media (min-width: 900px) { .container { padding: 30px; } }
+    </style>
+</head>
+<body>
+
+    <h1>🔭 Lo Spettrobolometro (1900)</h1>
+
+    <div class="container">
+        <a href="index.html" class="btn-back">◀ Torna al Portale</a>
+
+        <div style="background: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #444;">
+            <p style="margin: 0; line-height: 1.5; color: #ccc;">
+                <strong>Il contesto storico:</strong> Heinrich Rubens e Ferdinand Kurlbaum misurarono l'energia del corpo nero usando un prisma per sparpagliare la luce su un tavolo. Poi, spostavano manualmente un sensore termico (il <em>bolometro</em>) di millimetro in millimetro per registrare il calore. I loro dati permisero a Max Planck di trovare la formula esatta.
+            </p>
+        </div>
+
+        <div class="canvas-wrapper">
+            <div class="canvas-title">Tavolo Ottico: Dispersione della Radiazione</div>
+            <canvas id="otticaCanvas" width="900" height="250"></canvas>
+            
+            <div style="padding: 0 20px;">
+                <label style="color: var(--highlight);">Sposta il Bolometro lungo lo spettro (λ)</label>
+                <input type="range" id="sensorSlider" min="0.5" max="6.0" step="0.05" value="1.0" oninput="updateLab()">
+            </div>
+        </div>
+
+        <div class="flex-row">
+            <div class="flex-col">
+                <div class="control-group group-temp">
+                    <h3>🔥 Fornace (Corpo Nero)</h3>
+                    <label>Regola la temperatura (K)</label>
+                    <div style="font-size: 2em; font-weight: bold; text-align: center; color: #f1c40f; margin-bottom: 10px;" id="lblTemp">4000 K</div>
+                    <input type="range" id="tempSlider" min="2000" max="8000" step="100" value="4000" oninput="updateLab()">
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <div class="galvanometer">
+                        <div class="galva-label">Deflessione</div>
+                        <div class="galva-value" id="galvaRead">00.0</div>
+                        <div class="galva-label" style="font-size: 0.7em;">(Calore)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-col">
+                <div class="canvas-wrapper" style="height: 100%; margin-bottom: 0;">
+                    <div class="canvas-title">Quaderno di Laboratorio: Dati Registrati</div>
+                    <canvas id="graficoCanvas" width="500" height="350"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var cOpt = document.getElementById('otticaCanvas').getContext('2d');
+        var cGraph = document.getElementById('graficoCanvas').getContext('2d');
+
+        var L_start = 0.5; 
+        var L_end = 6.0;
+        var c1 = 3.74177e8; 
+        var c2 = 1.43877e4;
+
+        function calcPlanck(L, T) {
+            if(L <= 0) return 0;
+            return (c1 / Math.pow(L, 5)) / (Math.exp(c2 / (L * T)) - 1);
+        }
+
+        function updateLab() {
+            var T = parseInt(document.getElementById('tempSlider').value);
+            var L_sensor = parseFloat(document.getElementById('sensorSlider').value);
+            
+            document.getElementById('lblTemp').innerText = T + " K";
+
+            var intensity = calcPlanck(L_sensor, T);
+            
+            // Scaliamo il valore per il galvanometro in modo che sembri un numero leggibile "storico"
+            var displayVal = (intensity / 1e5).toFixed(1);
+            document.getElementById('galvaRead').innerText = displayVal;
+
+            drawOptics(L_sensor, T);
+            drawGraph(L_sensor, T);
+        }
+
+        function drawOptics(L_sensor, T) {
+            cOpt.clearRect(0, 0, 900, 250);
+            
+            // 1. La Fornace (Sinistra)
+            cOpt.fillStyle = '#111'; cOpt.fillRect(20, 100, 80, 80);
+            cOpt.strokeStyle = '#555'; cOpt.lineWidth = 4; cOpt.strokeRect(20, 100, 80, 80);
+            
+            // Colore interno fornace basato sulla T
+            var glowObj = cOpt.createRadialGradient(60, 140, 5, 60, 140, 40);
+            if(T < 3000) { glowObj.addColorStop(0, '#ff4a4a'); glowObj.addColorStop(1, '#300'); }
+            else if(T < 5000) { glowObj.addColorStop(0, '#fff4b3'); glowObj.addColorStop(1, '#ff4a4a'); }
+            else { glowObj.addColorStop(0, '#d4ebff'); glowObj.addColorStop(1, '#fff4b3'); }
+            cOpt.fillStyle = glowObj; cOpt.fillRect(25, 105, 70, 70);
+            
+            cOpt.fillStyle = '#aaa'; cOpt.font = '12px Arial'; cOpt.fillText("Fornace", 35, 90);
+
+            // Raggio bianco/giallo verso il prisma
+            cOpt.beginPath(); cOpt.strokeStyle = 'rgba(255, 255, 255, 0.6)'; cOpt.lineWidth = 4;
+            cOpt.moveTo(100, 140); cOpt.lineTo(250, 140); cOpt.stroke();
+
+            // 2. Il Prisma/Reticolo
+            cOpt.beginPath(); cOpt.moveTo(250, 100); cOpt.lineTo(300, 180); cOpt.lineTo(200, 180); cOpt.closePath();
+            cOpt.fillStyle = 'rgba(100, 200, 255, 0.3)'; cOpt.fill();
+            cOpt.strokeStyle = '#888'; cOpt.lineWidth = 2; cOpt.stroke();
+            cOpt.fillStyle = '#aaa'; cOpt.fillText("Prisma", 235, 200);
+
+            // 3. Dispersione (Raggi colorati verso destra)
+            var startRayX = 260; var startRayY = 140;
+            var endScreenX = 850;
+            var topY = 40; var bottomY = 220; // Espansione del raggio
+
+            // Creiamo un ventaglio di raggi (Visibile -> Infrarosso)
+            for(var i=0; i<=1.0; i+=0.05) {
+                var L = L_start + i * (L_end - L_start);
+                var endY = topY + i * (bottomY - topY);
+                
+                cOpt.beginPath();
+                if (L < 0.4) cOpt.strokeStyle = 'rgba(138, 43, 226, 0.3)';
+                else if (L < 0.5) cOpt.strokeStyle = 'rgba(0, 0, 255, 0.3)';
+                else if (L < 0.6) cOpt.strokeStyle = 'rgba(0, 255, 0, 0.3)';
+                else if (L < 0.75) cOpt.strokeStyle = 'rgba(255, 127, 0, 0.4)';
+                else if (L < 1.0) cOpt.strokeStyle = 'rgba(255, 0, 0, 0.4)';
+                else cOpt.strokeStyle = 'rgba(150, 0, 0, 0.15)'; // Infrarosso invisibile/scuro
+
+                cOpt.lineWidth = 3;
+                cOpt.moveTo(startRayX, startRayY); cOpt.lineTo(endScreenX, endY); cOpt.stroke();
+            }
+
+            // 4. Lo Schermo e la Scala graduata
+            cOpt.beginPath(); cOpt.strokeStyle = '#fff'; cOpt.lineWidth = 2;
+            cOpt.moveTo(endScreenX, topY - 10); cOpt.lineTo(endScreenX, bottomY + 10); cOpt.stroke();
+            
+            cOpt.fillStyle = '#aaa';
+            cOpt.fillText("Visibile", endScreenX + 10, topY + 10);
+            cOpt.fillText("Infrarosso", endScreenX + 10, bottomY);
+
+            // 5. Il Bolometro (Sensore mobile)
+            var sensorPercent = (L_sensor - L_start) / (L_end - L_start);
+            var sensorY = topY + sensorPercent * (bottomY - topY);
+            
+            // Cavo dal bolometro
+            cOpt.beginPath(); cOpt.strokeStyle = '#888'; cOpt.lineWidth = 2;
+            cOpt.moveTo(endScreenX - 5, sensorY); cOpt.lineTo(endScreenX - 50, sensorY); cOpt.lineTo(endScreenX - 50, 240); cOpt.stroke();
+
+            // Rettangolo sensore
+            cOpt.fillStyle = '#e94560'; cOpt.fillRect(endScreenX - 15, sensorY - 8, 15, 16);
+            cOpt.strokeStyle = '#fff'; cOpt.lineWidth = 2; cOpt.strokeRect(endScreenX - 15, sensorY - 8, 15, 16);
+        }
+
+        function drawGraph(L_sensor, T) {
+            cGraph.clearRect(0, 0, 500, 350);
+            var padL = 50, padR = 20, padT = 20, padB = 40;
+            var w = 500 - padL - padR; var h = 350 - padT - padB;
+
+            // Griglia e Assi
+            cGraph.beginPath(); cGraph.strokeStyle = '#333'; cGraph.lineWidth = 1;
+            for(var x = 1; x <= 6; x++) { var px = padL + ((x - L_start) / (L_end - L_start)) * w; cGraph.moveTo(px, padT); cGraph.lineTo(px, 350 - padB); }
+            cGraph.stroke();
+            
+            cGraph.beginPath(); cGraph.strokeStyle = '#888'; cGraph.lineWidth = 2;
+            cGraph.moveTo(padL, padT); cGraph.lineTo(padL, 350 - padB); cGraph.moveTo(padL, 350 - padB); cGraph.lineTo(500 - padR, 350 - padB);
+            cGraph.stroke();
+
+            cGraph.fillStyle = '#888'; cGraph.font = '12px Arial';
+            for(var x = 1; x <= 6; x++) { var px = padL + ((x - L_start) / (L_end - L_start)) * w; cGraph.fillText(x, px - 4, 350 - padB + 15); }
+            cGraph.fillText("Posizione Sensore λ (µm)", 250 - 60, 350 - 5);
+            
+            cGraph.save(); cGraph.translate(15, 200); cGraph.rotate(-Math.PI/2);
+            cGraph.fillText("Deflessione (Energia)", 0, 0); cGraph.restore();
+
+            // Calcolo Scala Dinamica basata sulla Temp attuale
+            var Lmax = 2897.8 / T;
+            var maxI = calcPlanck(Lmax, T) * 1.1;
+
+            // Disegno la curva "in background" come se lo studente l'avesse già tracciata
+            cGraph.beginPath(); cGraph.strokeStyle = 'rgba(241, 196, 15, 0.4)'; cGraph.lineWidth = 3;
+            var steps = 100; var first = true;
+            for(var i=0; i<=steps; i++) {
+                var L = L_start + i * ((L_end - L_start)/steps);
+                var intensity = calcPlanck(L, T);
+                var pxX = padL + (i/steps) * w;
+                var pxY = (350 - padB) - (intensity/maxI) * h;
+                if(pxY < padT) continue;
+                if(first) { cGraph.moveTo(pxX, pxY); first = false; } else cGraph.lineTo(pxX, pxY);
+            }
+            cGraph.stroke();
+
+            // Disegno il punto esatto in cui si trova il bolometro
+            var sensI = calcPlanck(L_sensor, T);
+            var pxSensX = padL + ((L_sensor - L_start) / (L_end - L_start)) * w;
+            var pxSensY = (350 - padB) - (sensI/maxI) * h;
+
+            // Linee tratteggiate dal punto agli assi
+            cGraph.beginPath(); cGraph.strokeStyle = '#e94560'; cGraph.setLineDash([4, 4]); cGraph.lineWidth = 1;
+            cGraph.moveTo(pxSensX, pxSensY); cGraph.lineTo(pxSensX, 350 - padB);
+            cGraph.moveTo(pxSensX, pxSensY); cGraph.lineTo(padL, pxSensY);
+            cGraph.stroke(); cGraph.setLineDash([]);
+
+            // Il "Punto" misurato
+            cGraph.beginPath(); cGraph.arc(pxSensX, pxSensY, 6, 0, 2*Math.PI);
+            cGraph.fillStyle = '#e94560'; cGraph.fill(); cGraph.strokeStyle = '#fff'; cGraph.lineWidth = 2; cGraph.stroke();
+        }
+
+        window.onload = function() { updateLab(); };
+    </script>
+</body>
+</html>

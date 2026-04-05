@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtuaLab - Piano Inclinato V1</title>
+    
+    <style>
+        :root {
+            --dark: #2C3E50; --light: #ECF0F1; --bg-color: #1a252f;
+            --mass: #2ecc71; --mu: #e67e22; --force-p: #bdc3c7; 
+            --force-par: #f1c40f; --force-perp: #e67e22; 
+            --force-n: #2ecc71; --force-fs: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, var(--dark), var(--bg-color));
+            color: var(--light); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        h1 { text-align: center; color: #f1c40f; font-size: 2.2em; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 20px;
+            max-width: 1100px; width: 100%; box-shadow: 0 15px 35px rgba(0,0,0,0.5); box-sizing: border-box; display: block; 
+        }
+
+        .theory-panel { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 15px; text-align: center; margin-bottom: 20px; border: 2px solid rgba(255,255,255,0.1); }
+        .theory-panel h2 { margin-top: 0; color: #f39c12; font-size: 1.2em; }
+        .formula-box { font-family: monospace; font-size: 1.1em; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; display: inline-block; text-align: left; line-height: 1.4em;}
+
+        .canvas-wrapper { width: 100%; margin: 0 auto 20px auto; background: white; border-radius: 15px; padding: 10px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); box-sizing: border-box; text-align: center; }
+        canvas { background: #f8f9fa; border-radius: 10px; display: block; margin: 0 auto; width: 100%; height: auto; border: 1px solid #ddd; }
+        
+        #status-msg { text-align: center; font-weight: bold; font-size: 1.2em; margin-top: 10px; padding: 10px; border-radius: 8px; }
+
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+        
+        .control-group { background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 15px; border-left: 5px solid; }
+        .group-geom { border-left-color: #9b59b6; }
+        .group-phys { border-left-color: var(--mass); }
+        .group-vect { border-left-color: var(--light); }
+
+        .control-group h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.1em; }
+        label { display: block; font-size: 0.85em; font-weight: bold; color: #ccc; margin-bottom: 4px; }
+
+        .custom-input-group { display: flex; align-items: center; background: var(--light); border-radius: 8px; border: 2px solid #555; height: 40px; margin-bottom: 10px; overflow: hidden; }
+        .btn-step { background: #bdc3c7; border: none; color: var(--dark); font-size: 1.5em; font-weight: bold; width: 45px; height: 100%; cursor: pointer; touch-action: manipulation; }
+        .btn-step:active { background: #95a5a6; }
+        .custom-input-group input { flex: 1; width: 100%; height: 100%; border: none; text-align: center; font-size: 1.1em; font-weight: bold; color: var(--dark); background: transparent; touch-action: manipulation; }
+        .custom-input-group input:focus { outline: none; background: #fff; }
+        .custom-input-group input:disabled { background: #ddd; color: #888; }
+        
+        select { width: 100%; padding: 10px; font-size: 1.1em; font-weight: bold; border-radius: 8px; border: 2px solid #555; background: var(--light); color: var(--dark); margin-bottom: 10px; cursor: pointer;}
+
+        /* Checkbox Vettori */
+        .vector-toggles { display: flex; flex-wrap: wrap; gap: 10px; }
+        .toggle-btn { background: rgba(0,0,0,0.5); border: 2px solid #555; border-radius: 8px; padding: 8px 12px; color: white; font-weight: bold; cursor: pointer; user-select: none; flex: 1; min-width: 120px; text-align: center; transition: 0.2s;}
+        .toggle-btn.active.t-p { border-color: var(--force-p); background: rgba(189, 195, 199, 0.2); }
+        .toggle-btn.active.t-ppar { border-color: var(--force-par); background: rgba(241, 196, 15, 0.2); }
+        .toggle-btn.active.t-pperp { border-color: var(--force-perp); background: rgba(230, 126, 34, 0.2); }
+        .toggle-btn.active.t-n { border-color: var(--force-n); background: rgba(46, 204, 113, 0.2); }
+        .toggle-btn.active.t-fs { border-color: var(--force-fs); background: rgba(231, 76, 60, 0.2); }
+
+        .results-panel { background: rgba(255, 255, 255, 0.05); border: 2px dashed rgba(255, 255, 255, 0.2); padding: 15px; border-radius: 15px; margin-top: 5px; }
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .res-item { background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; text-align: center; }
+        .res-val { display: block; font-size: 1.2em; font-weight: bold; margin-top: 5px; color: var(--light); }
+
+        .btn-back { background: transparent; border: 2px solid #bdc3c7; color: #bdc3c7; padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: #bdc3c7; color: var(--dark); }
+
+        @media (min-width: 900px) { .container { display: flex; flex-direction: row; } .canvas-wrapper { width: 55%; margin: 0 30px 0 0; } .controls { width: 45%; } }
+    </style>
+</head>
+<body>
+
+    <h1>📐 Piano Inclinato</h1>
+
+    <div class="container">
+        
+        <div class="canvas-wrapper">
+            <canvas id="inclinedCanvas" width="800" height="500"></canvas>
+            <div id="status-msg">In attesa di calcolo...</div>
+        </div>
+
+        <div class="controls">
+            
+            <a href="index.html" class="btn-back">◀ Torna al Portale</a>
+
+            <div class="theory-panel">
+                <h2>📚 Forze sul Piano Inclinato</h2>
+                <div class="formula-box">
+                    <span style="color: var(--force-par);">P&parallel; = m &middot; g &middot; sin(&theta;)</span> (Forza che fa scivolare)<br>
+                    <span style="color: var(--force-perp);">P&perp; = m &middot; g &middot; cos(&theta;)</span> (Forza contro il piano)<br>
+                    <span style="color: var(--force-n);">N = P&perp;</span> (Reazione del piano)<br>
+                    <span style="color: var(--force-fs);">Fs,max = &mu;s &middot; N</span> (Soglia attrito statico)
+                </div>
+            </div>
+
+            <div class="control-group group-geom">
+                <h3 style="color: #9b59b6;">Geometria del Piano</h3>
+                <label>Modalità di costruzione</label>
+                <select id="geomMode" onchange="toggleGeomMode()">
+                    <option value="angle">Usa Angolo (&theta;) e Lunghezza</option>
+                    <option value="height">Usa Altezza (h) e Lunghezza</option>
+                </select>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex:1;">
+                        <label>Lunghezza L (m)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('valL', -0.5, 1, 20)">-</button>
+                            <input type="text" inputmode="decimal" id="valL" value="10.0" oninput="safeCalculate()">
+                            <button class="btn-step" onclick="stepValue('valL', 0.5, 1, 20)">+</button>
+                        </div>
+                    </div>
+                    <div style="flex:1;" id="wrapTheta">
+                        <label>Angolo &theta; (°)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step btn-th" onclick="stepValue('valTheta', -1, 0, 80)">-</button>
+                            <input type="text" inputmode="decimal" id="valTheta" value="30.0" oninput="safeCalculate()">
+                            <button class="btn-step btn-th" onclick="stepValue('valTheta', 1, 0, 80)">+</button>
+                        </div>
+                    </div>
+                    <div style="flex:1; display:none;" id="wrapH">
+                        <label>Altezza h (m)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step btn-h" onclick="stepValue('valH', -0.5, 0, 19.9)">-</button>
+                            <input type="text" inputmode="decimal" id="valH" value="5.0" oninput="safeCalculate()">
+                            <button class="btn-step btn-h" onclick="stepValue('valH', 0.5, 0, 19.9)">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="font-size: 0.8em; color: #aaa; text-align: center;" id="geomCalcInfo"></div>
+            </div>
+
+            <div class="control-group group-phys">
+                <h3 style="color: var(--mass);">Fisica e Materiali</h3>
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Pianeta</label>
+                        <select id="gravity" onchange="safeCalculate()">
+                            <option value="9.81">Terra (9.81)</option>
+                            <option value="1.62">Luna (1.62)</option>
+                            <option value="3.71">Marte (3.71)</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Attrito Stat. (&mu;s)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('valMu', -0.05, 0, 1.5)">-</button>
+                            <input type="text" inputmode="decimal" id="valMu" value="0.40" oninput="safeCalculate()">
+                            <button class="btn-step" onclick="stepValue('valMu', 0.05, 0, 1.5)">+</button>
+                        </div>
+                    </div>
+                </div>
+                <label>Massa del corpo (kg)</label>
+                <div class="custom-input-group">
+                    <button class="btn-step" onclick="stepValue('valM', -1, 1, 100)">-</button>
+                    <input type="text" inputmode="decimal" id="valM" value="10.0" oninput="safeCalculate()">
+                    <button class="btn-step" onclick="stepValue('valM', 1, 1, 100)">+</button>
+                </div>
+            </div>
+
+            <div class="control-group group-vect">
+                <h3>👁️ Visualizza Vettori</h3>
+                <div class="vector-toggles">
+                    <div class="toggle-btn active t-p" id="togP" onclick="toggleVec('P')">Peso (P)</div>
+                    <div class="toggle-btn active t-ppar" id="togPpar" onclick="toggleVec('Ppar')">P&parallel;</div>
+                    <div class="toggle-btn active t-pperp" id="togPperp" onclick="toggleVec('Pperp')">P&perp;</div>
+                    <div class="toggle-btn active t-n" id="togN" onclick="toggleVec('N')">Normale (N)</div>
+                    <div class="toggle-btn active t-fs" id="togFs" onclick="toggleVec('Fs')">Attrito (Fs)</div>
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <div class="result-grid">
+                    <div class="res-item">
+                        <span style="color:var(--force-par);">Spinta P&parallel;</span>
+                        <span class="res-val" id="resPpar">0.0 N</span>
+                    </div>
+                    <div class="res-item">
+                        <span style="color:var(--force-fs);">Soglia Fs,max</span>
+                        <span class="res-val" id="resFsMax">0.0 N</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        var canvas = document.getElementById('inclinedCanvas');
+        var ctx = canvas.getContext('2d');
+        var statusMsg = document.getElementById('status-msg');
+
+        // Stati vettori
+        var showP = true, showPpar = true, showPperp = true, showN = true, showFs = true;
+
+        function toggleVec(vec) {
+            var btn = document.getElementById('tog' + vec);
+            var isActive = btn.classList.contains('active');
+            if (isActive) btn.classList.remove('active');
+            else btn.classList.add('active');
+
+            if(vec === 'P') showP = !isActive;
+            if(vec === 'Ppar') showPpar = !isActive;
+            if(vec === 'Pperp') showPperp = !isActive;
+            if(vec === 'N') showN = !isActive;
+            if(vec === 'Fs') showFs = !isActive;
+            safeCalculate();
+        }
+
+        function toggleGeomMode() {
+            var mode = document.getElementById('geomMode').value;
+            if (mode === 'angle') {
+                document.getElementById('wrapTheta').style.display = 'block';
+                document.getElementById('wrapH').style.display = 'none';
+            } else {
+                document.getElementById('wrapTheta').style.display = 'none';
+                document.getElementById('wrapH').style.display = 'block';
+            }
+            safeCalculate();
+        }
+
+        function getSafeValue(id) {
+            var val = document.getElementById(id).value;
+            if (!val) return 0;
+            return parseFloat(val.toString().replace(',', '.')) || 0;
+        }
+
+        function stepValue(id, step, min, max) {
+            var val = getSafeValue(id); val += step;
+            if (val < min) val = min; if (val > max) val = max;
+            if(id === 'valMu') document.getElementById(id).value = val.toFixed(2);
+            else document.getElementById(id).value = val.toFixed(1);
+            safeCalculate();
+        }
+
+        function safeCalculate() {
+            var mode = document.getElementById('geomMode').value;
+            var L = getSafeValue('valL');
+            if (L <= 0) { L = 1; document.getElementById('valL').value = "1.0"; }
+
+            var thetaDeg, h;
+            
+            // Gestione interdipendenza Geometria
+            if (mode === 'angle') {
+                thetaDeg = getSafeValue('valTheta');
+                var thetaRad = thetaDeg * Math.PI / 180;
+                h = L * Math.sin(thetaRad);
+                document.getElementById('valH').value = h.toFixed(2);
+                document.getElementById('geomCalcInfo').innerText = "Altezza calcolata: h = " + h.toFixed(2) + " m";
+            } else {
+                h = getSafeValue('valH');
+                if (h >= L) { h = L - 0.1; document.getElementById('valH').value = h.toFixed(2); }
+                var thetaRad = Math.asin(h / L);
+                thetaDeg = thetaRad * 180 / Math.PI;
+                document.getElementById('valTheta').value = thetaDeg.toFixed(1);
+                document.getElementById('geomCalcInfo').innerText = "Angolo calcolato: θ = " + thetaDeg.toFixed(1) + "°";
+            }
+
+            var m = getSafeValue('valM');
+            var g = parseFloat(document.getElementById('gravity').value);
+            var mu = getSafeValue('valMu');
+
+            // Fisica
+            var P = m * g;
+            var thRad = thetaDeg * Math.PI / 180;
+            var Ppar = P * Math.sin(thRad);
+            var Pperp = P * Math.cos(thRad);
+            var N = Pperp;
+            var FsMax = mu * N;
+            
+            document.getElementById('resPpar').innerText = Ppar.toFixed(1) + " N";
+            document.getElementById('resFsMax').innerText = FsMax.toFixed(1) + " N";
+
+            var isSliding = Ppar > FsMax;
+            var FsReal = isSliding ? FsMax : Ppar; // Se scivola, l'attrito statico si "rompe", mostriamo il max come limite
+
+            if (isSliding) {
+                statusMsg.innerHTML = "✅ <span style='color:#e74c3c;'>SCIVOLA!</span> La componente P&parallel; ha superato l'attrito statico massimo.";
+                statusMsg.style.background = "rgba(231, 76, 60, 0.2)";
+                document.getElementById('resPpar').style.color = "#e74c3c";
+            } else {
+                statusMsg.innerHTML = "🚫 <span style='color:#bdc3c7;'>BLOCCATO</span>. L'attrito statico resiste alla gravità.";
+                statusMsg.style.background = "rgba(189, 195, 199, 0.2)";
+                document.getElementById('resPpar').style.color = "#f1c40f";
+            }
+
+            drawInclinedPlane(thetaRad, L, h, P, Ppar, Pperp, N, FsReal, FsMax, isSliding);
+        }
+
+        function drawInclinedPlane(thRad, L, h, P, Ppar, Pperp, N, FsReal, FsMax, isSliding) {
+            ctx.clearRect(0, 0, 800, 500);
+
+            // Coordinate Base
+            var cx = 150; // Punto in basso a sinistra del triangolo
+            var cy = 400; // Pavimento
+            
+            // Scala per far stare il piano nei 500px disponibili
+            var scale = 500 / Math.max(L, 1);
+            var b_px = L * scale * Math.cos(thRad);
+            var h_px = L * scale * Math.sin(thRad);
+
+            // 1. Pavimento decorativo
+            ctx.beginPath(); ctx.strokeStyle = '#34495e'; ctx.lineWidth = 4;
+            ctx.moveTo(50, cy); ctx.lineTo(750, cy); ctx.stroke();
+
+            // 2. Triangolo (Piano Inclinato) - Sale da sinistra verso destra
+            ctx.beginPath();
+            ctx.moveTo(cx, cy); // Basso sx (Angolo theta qui)
+            ctx.lineTo(cx + b_px, cy); // Basso dx
+            ctx.lineTo(cx + b_px, cy - h_px); // Alto dx
+            ctx.closePath();
+            ctx.fillStyle = '#7f8c8d'; ctx.fill();
+            ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Disegno arco angolo theta
+            if (thRad > 0.05) {
+                ctx.beginPath(); ctx.arc(cx, cy, 40, 0, -thRad, true);
+                ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#f1c40f'; ctx.font = '16px Arial';
+                ctx.fillText('θ', cx + 50, cy - 10);
+            }
+
+            // 3. Posizione Blocco (A metà del piano inclinato)
+            var midX = cx + b_px / 2;
+            var midY = cy - h_px / 2;
+            var bw = 80; var bh = 50; // Dimensioni blocco
+
+            ctx.save();
+            ctx.translate(midX, midY);
+            ctx.rotate(-thRad); // Ruoto il contesto: ora asse X è lungo il piano in salita, asse Y è perpendicolare in salita
+
+            // Disegno blocco
+            ctx.fillStyle = '#2ecc71'; ctx.fillRect(-bw/2, -bh, bw, bh);
+            ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 3; ctx.strokeRect(-bw/2, -bh, bw, bh);
+
+            // 4. Vettori
+            // Centro di massa locale (origine dei vettori) = (0, -bh/2)
+            var originY = -bh/2;
+            
+            // Scala dei vettori dinamica
+            var maxF = Math.max(P, 1);
+            var vScale = 160 / maxF;
+
+            // P (Peso) - In coordinate locali punta verso il basso ma "inclinato"
+            // Nel frame ruotato, la gravità "pura" punta giù-sinistra
+            // dx = - P * sin(th), dy = P * cos(th)
+            if (showP) {
+                var px = -P * Math.sin(thRad) * vScale;
+                var py = P * Math.cos(thRad) * vScale;
+                drawLocalArrow(0, originY, px, originY + py, '#bdc3c7', 'P');
+            }
+
+            // P_perp (Componente perpendicolare, preme sul piano) -> asse Y locale positivo (verso il basso)
+            if (showPperp) {
+                drawLocalArrow(0, originY, 0, originY + (Pperp * vScale), '#e67e22', 'P⊥');
+            }
+
+            // N (Normale) -> asse Y locale negativo (verso l'alto)
+            if (showN) {
+                drawLocalArrow(0, originY, 0, originY - (N * vScale), '#2ecc71', 'N');
+            }
+
+            // P_par (Componente parallela, scivola giù) -> asse X locale negativo (verso sinistra, giù per la discesa)
+            if (showPpar) {
+                drawLocalArrow(0, originY, -(Ppar * vScale), originY, '#f1c40f', 'P∥');
+            }
+
+            // Fs (Attrito Statico) -> asse X locale positivo (verso destra, su per la discesa)
+            // L'attrito parte dalla base del blocco (y = 0) per essere fisicamente accurati
+            if (showFs && FsReal > 0) {
+                var fsLen = FsReal * vScale;
+                // Disegna tratteggiata la soglia se non sta scivolando
+                if (!isSliding) {
+                    var fsMaxLen = FsMax * vScale;
+                    ctx.beginPath(); ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+                    ctx.moveTo(0, 0); ctx.lineTo(fsMaxLen, 0); ctx.stroke(); ctx.setLineDash([]);
+                }
+                drawLocalArrow(0, 0, fsLen, 0, '#e74c3c', 'Fs');
+            }
+
+            ctx.restore(); // Ripristino rotazione
+        }
+
+        // Funzione per disegnare frecce dentro il contesto ruotato
+        function drawLocalArrow(startX, startY, endX, endY, color, label) {
+            var headlen = 12; var dx = endX - startX; var dy = endY - startY; var angle = Math.atan2(dy, dx);
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 4; 
+            ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+            
+            ctx.beginPath(); ctx.fillStyle = color;
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headlen * Math.cos(angle + Math.PI / 6), endY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(endX, endY); ctx.fill();
+
+            if (label) {
+                ctx.fillStyle = color; ctx.font = 'bold 18px Arial'; ctx.textAlign='center';
+                
+                // Offset intelligente in base alla direzione
+                if (Math.abs(dx) < 0.1) { // Verticale
+                    ctx.fillText(label, endX + 20, endY + 5);
+                } else if (Math.abs(dy) < 0.1) { // Orizzontale
+                    ctx.fillText(label, endX, endY - 15);
+                } else { // Obliquo (Il Peso)
+                    ctx.fillText(label, endX, endY + 25);
+                }
+                ctx.textAlign='start';
+            }
+        }
+
+        window.onload = function() { toggleGeomMode(); };
+    </script>
+</body>
+</html>

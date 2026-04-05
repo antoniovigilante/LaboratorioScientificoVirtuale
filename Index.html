@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtuaLab - Laboratorio Scientifico</title>
+    <style>
+        :root {
+            --dark: #2C3E50; --light: #ECF0F1; --physics: #3498DB; 
+            --statics: #e67e22; --bg-color: #1a252f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), var(--dark));
+            color: var(--light);
+            margin: 0; padding: 0; min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        header { text-align: center; padding: 30px 20px 10px 20px; width: 100%; }
+        h1 {
+            font-size: 2.8em; margin: 0;
+            background: linear-gradient(to right, #3498DB, #2ECC71);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-transform: letter-spacing: 2px;
+        }
+        
+        /* --- NAVIGAZIONE (BREADCRUMBS) --- */
+        .breadcrumb {
+            width: 100%; max-width: 1000px; padding: 10px 20px; box-sizing: border-box;
+            font-size: 1.1em; color: #bdc3c7; display: flex; gap: 10px;
+        }
+        .breadcrumb span { cursor: pointer; transition: color 0.3s; }
+        .breadcrumb span:hover { color: var(--light); text-decoration: underline; }
+        .breadcrumb .separator { color: #7f8c8d; cursor: default; text-decoration: none !important;}
+        .breadcrumb .current { color: #f1c40f; font-weight: bold; cursor: default; text-decoration: none !important;}
+
+        .viewport {
+            position: relative; width: 100%; max-width: 1000px; flex-grow: 1;
+            padding: 20px; box-sizing: border-box; overflow: hidden;
+        }
+
+        .view {
+            display: none; animation: fadeIn 0.4s ease;
+        }
+        .view.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px; padding: 30px 20px; text-align: center; cursor: pointer;
+            transition: all 0.3s ease; text-decoration: none; color: var(--light);
+            display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+
+        .card:hover { transform: translateY(-5px); background: rgba(255, 255, 255, 0.1); box-shadow: 0 12px 20px rgba(0,0,0,0.4); }
+        .card-icon { font-size: 3.5em; margin-bottom: 15px; }
+        .card-title { font-size: 1.4em; font-weight: bold; margin-bottom: 10px; }
+        .card-desc { font-size: 0.9em; color: #aaa; margin: 0; }
+
+        .card.physics { border-bottom: 5px solid var(--physics); }
+        .card.statics { border-bottom: 5px solid var(--statics); }
+        .card.exp { border-left: 5px solid #2ecc71; text-align: left; align-items: flex-start; padding: 20px;}
+        .card.exp .card-icon { font-size: 2.5em; margin-bottom: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>VirtuaLab</h1>
+        <p style="color: #bdc3c7; margin-top: 5px;">Esperimenti Scientifici Interattivi</p>
+    </header>
+
+    <div class="breadcrumb" id="breadcrumb">
+        </div>
+
+    <div class="viewport">
+        
+        <div id="view-home" class="view active">
+			<div class="grid">
+				<div class="card physics" onclick="navTo('view-physics', 'Fisica')">
+					<div class="card-icon">🍎</div>
+					<div class="card-title">Fisica</div>
+					<p class="card-desc">Meccanica, Statica, Termodinamica e altro.</p>
+				</div>
+        
+				<div class="card statics" onclick="navTo('view-math', 'Matematica')" style="border-bottom-color: #9b59b6;">
+					<div class="card-icon">📐</div>
+					<div class="card-title">Matematica</div>
+					<p class="card-desc">Algebra, Geometria Analitica e Sistemi.</p>
+				</div>
+			</div>
+		</div>
+
+        <div id="view-physics" class="view">
+            <h2 style="color: var(--physics); margin-top: 0;">Macroargomenti</h2>
+            <div class="grid">
+                <div class="card statics" onclick="navTo('view-statics', 'Statica')">
+                    <div class="card-icon">⚖️</div>
+                    <div class="card-title">Statica</div>
+                    <p class="card-desc">Equilibrio dei corpi, forze e momenti.</p>
+                </div>
+				
+				<div class="card" onclick="navTo('view-quantum', 'Fisica Quantistica')" style="border-bottom: 5px solid #e74c3c;">
+					<div class="card-icon">⚛️</div>
+					<div class="card-title">Fisica Quantistica</div>
+					<p class="card-desc">Dualismo onda-particella, Corpo Nero e Costante di Planck.</p>
+				</div>
+			</div>
+        </div>
+
+        <div id="view-statics" class="view">
+            <h2 style="color: var(--statics); margin-top: 0;">Esperimenti di Statica</h2>
+            <div class="grid">
+                <a href="leve.html" class="card exp">
+                    <div class="card-icon">🏗️</div>
+                    <div class="card-title">Leve e Momenti</div>
+                    <p class="card-desc">Equilibrio, vantaggi meccanici e masse su diversi pianeti.</p>
+                </a>
+                <a href="vettori.html" class="card exp">
+                    <div class="card-icon">↗️</div>
+                    <div class="card-title">Analisi Vettoriale</div>
+                    <p class="card-desc">Somma e differenza di vettori sul piano cartesiano.</p>
+                </a>
+                <a href="hooke_orizz.html" class="card exp">
+                    <div class="card-icon">↔️</div>
+                    <div class="card-title">Legge di Hooke (Orizzontale)</div>
+                    <p class="card-desc">Forza elastica, allungamento e costante elastica.</p>
+                </a>
+                <a href="hooke_vert.html" class="card exp">
+                    <div class="card-icon">↕️</div>
+                    <div class="card-title">Legge di Hooke (Verticale)</div>
+                    <p class="card-desc">Equilibrio tra forza elastica e forza peso (masse).</p>
+                </a>
+				<a href="attrito_statico.html" class="card exp">
+					<div class="card-icon">📦🧱</div>
+					<div class="card-title">Attrito Statico</div>
+					<p class="card-desc">Studio della soglia di distacco, coefficienti e relazione con la massa.</p>
+				</a>
+				<a href="piano_inclinato.html" class="card exp">
+					<div class="card-icon">📐↘️</div>
+					<div class="card-title">Piano Inclinato</div>
+					<p class="card-desc">Scomposizione vettoriale del peso, forza normale e attrito statico in pendenza.</p>
+				</a>
+            </div>
+        </div>
+		
+		<div id="view-math" class="view">
+			<h2 style="color: #9b59b6; margin-top: 0;">Geometria Analitica</h2>
+				<div class="grid">
+					<a href="sistemi_lineari.html" class="card exp" style="border-left-color: #9b59b6;">
+						<div class="card-icon">✖️</div>
+						<div class="card-title">Sistemi Lineari</div>
+						<p class="card-desc">Risoluzione grafica di due equazioni a due incognite, forma esplicita e implicita.</p>
+					</a>
+					
+					<a href="sistemi_grado2.html" class="card exp" style="border-left-color: #9b59b6;">
+						<div class="card-icon">🪃</div>
+						<div class="card-title">Sistemi di 2° Grado</div>
+						<p class="card-desc">Studio dell'intersezione tra parabole e rette, incluse le varianti con Valore Assoluto.</p>
+					</a>
+				</div>
+		</div>
+		
+		<div id="view-quantum" class="view">
+			<h2 style="color: #e74c3c; margin-top: 0;">Esplorazioni Quantistiche</h2>
+			<div class="grid">
+				<a href="corpo_nero.html" class="card exp" style="border-left-color: #e74c3c;">
+					<div class="card-icon">🌟</div>
+					<div class="card-title">Il Corpo Nero (1900)</div>
+					<p class="card-desc">Confronto tra Planck, Wien e la Catastrofe Ultravioletta di Rayleigh-Jeans.</p>
+				</a>
+				
+				<a href="spettrobolometro.html" class="card exp" style="border-left-color: #f1c40f;">
+					<div class="card-icon">🔭</div>
+					<div class="card-title">Lo Spettrobolometro</div>
+					<p class="card-desc">Simulatore dell'apparato storico di Rubens e Kurlbaum per la misura punto per punto della radiazione.</p>
+				</a>	
+			</div>
+		</div>
+    </div>
+
+    <script>
+        var historyStack = [{ id: 'view-home', name: 'Home' }];
+
+        function renderBreadcrumb() {
+            var html = '';
+            for (var i = 0; i < historyStack.length; i++) {
+                if (i === historyStack.length - 1) {
+                    html += '<span class="current">' + historyStack[i].name + '</span>';
+                } else {
+                    // Usiamo un attributo onclick per tornare a quell'indice
+                    html += '<span onclick="navBackTo(' + i + ')">' + historyStack[i].name + '</span>';
+                    html += '<span class="separator"> / </span>';
+                }
+            }
+            document.getElementById('breadcrumb').innerHTML = html;
+        }
+
+        function navTo(viewId, viewName) {
+            // Nascondi vista corrente
+            document.getElementById(historyStack[historyStack.length - 1].id).classList.remove('active');
+            // Aggiungi nuova vista alla storia
+            historyStack.push({ id: viewId, name: viewName });
+            // Mostra nuova vista
+            document.getElementById(viewId).classList.add('active');
+            renderBreadcrumb();
+        }
+
+        function navBackTo(index) {
+            document.getElementById(historyStack[historyStack.length - 1].id).classList.remove('active');
+            // Taglia l'array fino all'indice desiderato
+            historyStack = historyStack.slice(0, index + 1);
+            document.getElementById(historyStack[historyStack.length - 1].id).classList.add('active');
+            renderBreadcrumb();
+        }
+
+        // Inizializza
+        renderBreadcrumb();
+    </script>
+</body>
+</html>

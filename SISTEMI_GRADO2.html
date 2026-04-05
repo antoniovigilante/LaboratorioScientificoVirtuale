@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VirtuaLab - Sistemi di 2° Grado</title>
+    
+    <style>
+        :root {
+            --dark: #2C3E50; --light: #ECF0F1; --bg-color: #1a252f;
+            --eq1: #9b59b6; /* Viola per la Parabola */
+            --eq2: #3498DB; /* Azzurro per la Retta */
+            --intersect: #2ECC71; 
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), var(--dark));
+            color: var(--light); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        h1 { text-align: center; color: #f1c40f; font-size: 2.2em; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 20px;
+            max-width: 1100px; width: 100%; box-shadow: 0 15px 35px rgba(0,0,0,0.5); box-sizing: border-box; display: block; 
+        }
+
+        .canvas-wrapper { width: 100%; max-width: 600px; margin: 0 auto 20px auto; background: white; border-radius: 15px; padding: 10px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); box-sizing: border-box; text-align: center; }
+        canvas { background: #f8f9fa; border-radius: 10px; display: block; margin: 0 auto; width: 100%; height: auto; border: 1px solid #ddd; }
+        
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+        
+        .control-group { background: rgba(0, 0, 0, 0.3); padding: 15px; border-radius: 15px; border-left: 5px solid; position: relative; }
+        .group-op { border-left-color: #f1c40f; }
+        .group-eq1 { border-left-color: var(--eq1); }
+        .group-eq2 { border-left-color: var(--eq2); }
+
+        .control-group h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.2em; display: flex; align-items: center; gap: 10px;}
+        
+        .toggle-rect { cursor: pointer; width: 40px; height: 20px; background: #555; border-radius: 10px; position: relative; transition: 0.3s; }
+        .toggle-rect::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle-rect.active.eq1 { background: var(--eq1); }
+        .toggle-rect.active.eq2 { background: var(--eq2); }
+        .toggle-rect.active::after { transform: translateX(20px); }
+
+        label { display: block; font-size: 0.85em; font-weight: bold; color: #ccc; margin-bottom: 4px; }
+        
+        select { width: 100%; padding: 8px; font-size: 1em; font-weight: bold; border-radius: 8px; border: 2px solid #555; background: var(--light); color: var(--dark); margin-bottom: 10px; cursor: pointer;}
+        
+        input[type="range"] { width: 100%; cursor: pointer; margin-top: 5px; height: 6px; background: #555; border-radius: 5px; outline: none; -webkit-appearance: none;}
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #f1c40f; cursor: pointer; }
+
+        .input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .input-box { flex: 1; display: flex; flex-direction: column; }
+        
+        .custom-input-group { display: flex; align-items: center; background: var(--light); border-radius: 8px; border: 2px solid #555; height: 35px; overflow: hidden; }
+        .btn-step { background: #bdc3c7; border: none; color: var(--dark); font-size: 1.2em; font-weight: bold; width: 35px; height: 100%; cursor: pointer; touch-action: manipulation; }
+        .btn-step:active { background: #95a5a6; }
+        .custom-input-group input { flex: 1; width: 100%; height: 100%; border: none; text-align: center; font-size: 1.1em; font-weight: bold; color: var(--dark); background: transparent; touch-action: manipulation; }
+        .custom-input-group input:focus { outline: none; background: #fff; }
+
+        .results-panel { background: rgba(0, 0, 0, 0.4); border: 2px dashed #f1c40f; padding: 15px; border-radius: 15px; margin-top: 5px; text-align: center;}
+        .res-status { font-size: 1.4em; font-weight: bold; margin-bottom: 10px; color: #f1c40f; }
+        .res-point { font-size: 1.2em; line-height: 1.5; font-weight: bold; color: var(--intersect); background: rgba(255,255,255,0.1); display: inline-block; padding: 10px 20px; border-radius: 10px; font-family: monospace;}
+
+        .btn-back { background: transparent; border: 2px solid #bdc3c7; color: #bdc3c7; padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: #bdc3c7; color: var(--dark); }
+
+        .disabled-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26, 37, 47, 0.7); z-index: 10; border-radius: 15px; display: none; pointer-events: none;}
+        .is-disabled .disabled-overlay { display: block; }
+
+        @media (min-width: 900px) { .container { display: flex; flex-direction: row; } .canvas-wrapper { width: 55%; margin: 0 30px 0 0; } .controls { width: 45%; } }
+    </style>
+</head>
+<body>
+
+    <h1>📐 Sistemi di 2° Grado</h1>
+
+    <div class="container">
+        
+        <div class="canvas-wrapper">
+            <canvas id="mathCanvas" width="800" height="800"></canvas>
+        </div>
+
+        <div class="controls">
+            
+            <a href="index.html" class="btn-back">◀ Torna al Portale</a>
+
+            <div class="control-group group-op">
+                <h3 style="color: #f1c40f;">⚙️ Scala del Grafico</h3>
+                <label>Area Visibile sugli Assi: da -<span id="lblZoom">10</span> a +<span id="lblZoom2">10</span></label>
+                <input type="range" id="zoomSlider" min="5" max="50" step="1" value="10" oninput="updateZoom()">
+            </div>
+
+            <div class="control-group group-eq1" id="box-eq1">
+                <div class="disabled-overlay"></div>
+                <h3 style="color: var(--eq1);">
+                    <div class="toggle-rect active eq1" id="tog1" onclick="toggleEq(1)"></div> 
+                    Equazione 1 (Parabola)
+                </h3>
+                
+                <select id="form1" onchange="safeDraw()">
+                    <option value="parabola">Parabola (y = ax² + bx + c)</option>
+                    <option value="abs_parabola">Modulo (y = |ax² + bx + c|)</option>
+                </select>
+
+                <div class="input-row">
+                    <div class="input-box">
+                        <label>a (coeff. x²)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('a1', -0.5)">-</button>
+                            <input type="text" inputmode="decimal" id="a1" value="1.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('a1', 0.5)">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>b (coeff. x)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('b1', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="b1" value="0.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('b1', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>c (noto)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('c1', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="c1" value="-4.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('c1', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group group-eq2" id="box-eq2">
+                <div class="disabled-overlay"></div>
+                <h3 style="color: var(--eq2);">
+                    <div class="toggle-rect active eq2" id="tog2" onclick="toggleEq(2)"></div> 
+                    Equazione 2 (Retta)
+                </h3>
+                
+                <select id="form2" onchange="updateUI(2)">
+                    <option value="explicit">Forma Esplicita (y = mx + q)</option>
+                    <option value="abs_line">Valore Assoluto (y = |mx + q|)</option>
+                    <option value="implicit">Forma Implicita (ax + by + c = 0)</option>
+                </select>
+
+                <div class="input-row" id="explicit2">
+                    <div class="input-box">
+                        <label>m (angolare)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('m2', -0.5)">-</button>
+                            <input type="text" inputmode="decimal" id="m2" value="1.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('m2', 0.5)">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>q (intercetta)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('q2', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="q2" value="2.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('q2', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-row" id="implicit2" style="display: none;">
+                    <div class="input-box">
+                        <label>a (x)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('a2', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="a2" value="-1.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('a2', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>b (y)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('b2', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="b2" value="1.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('b2', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>c (noto)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('c2', -1)">-</button>
+                            <input type="text" inputmode="decimal" id="c2" value="-2.0" oninput="safeDraw()">
+                            <button class="btn-step" onclick="stepValue('c2', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <div class="res-status" id="sysStatus">Analisi Sistema...</div>
+                <div style="color: #aaa; margin-bottom: 5px;">Punti di Intersezione Esatti (x ; y)</div>
+                <div class="res-point" id="sysPoint">--</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        var canvas = document.getElementById('mathCanvas');
+        var ctx = canvas.getContext('2d');
+        
+        var eq1Active = true;
+        var eq2Active = true;
+        
+        var viewSize = 10; 
+        var cx = 400; 
+        var cy = 400; 
+        var scale = cx / viewSize; 
+
+        function updateZoom() {
+            viewSize = parseInt(document.getElementById('zoomSlider').value);
+            document.getElementById('lblZoom').innerText = viewSize;
+            document.getElementById('lblZoom2').innerText = viewSize;
+            scale = cx / viewSize;
+            safeDraw();
+        }
+
+        function toggleEq(num) {
+            var tog = document.getElementById('tog' + num);
+            var box = document.getElementById('box-eq' + num);
+            if (num === 1) {
+                eq1Active = !eq1Active;
+                if(eq1Active) { tog.classList.add('active'); box.classList.remove('is-disabled'); } 
+                else { tog.classList.remove('active'); box.classList.add('is-disabled'); }
+            } else {
+                eq2Active = !eq2Active;
+                if(eq2Active) { tog.classList.add('active'); box.classList.remove('is-disabled'); } 
+                else { tog.classList.remove('active'); box.classList.add('is-disabled'); }
+            }
+            safeDraw();
+        }
+
+        function updateUI(num) {
+            if(num === 2) {
+                var form = document.getElementById('form2').value;
+                if (form === 'implicit') {
+                    document.getElementById('explicit2').style.display = 'none';
+                    document.getElementById('implicit2').style.display = 'flex';
+                } else {
+                    document.getElementById('explicit2').style.display = 'flex';
+                    document.getElementById('implicit2').style.display = 'none';
+                }
+                safeDraw();
+            }
+        }
+
+        function getSafeValue(id) {
+            var val = document.getElementById(id).value;
+            if (!val) return 0;
+            return parseFloat(val.toString().replace(',', '.')) || 0;
+        }
+
+        function stepValue(id, step) {
+            var val = getSafeValue(id); val += step;
+            document.getElementById(id).value = val.toFixed(1);
+            safeDraw();
+        }
+
+        // Estrazione Parametri per la Logica Algebra e Disegno
+        function getEq1() {
+            return {
+                type: document.getElementById('form1').value,
+                a: getSafeValue('a1'), b: getSafeValue('b1'), c: getSafeValue('c1')
+            };
+        }
+
+        function getEq2() {
+            var type = document.getElementById('form2').value;
+            if (type === 'implicit') {
+                return { type: type, a: getSafeValue('a2'), b: getSafeValue('b2'), c: getSafeValue('c2') };
+            } else {
+                return { type: type, m: getSafeValue('m2'), q: getSafeValue('q2') };
+            }
+        }
+
+        function toCanvasX(mathX) { return cx + (mathX * scale); }
+        function toCanvasY(mathY) { return cy - (mathY * scale); }
+
+        // Motore Plotting Grafico Universale (Disegna pixel per pixel per gestire curve perfette)
+        function plotFunction(func, color) {
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 4;
+            var firstPoint = true;
+            
+            // Gestione speciale Retta Verticale
+            if (func.type === 'implicit' && Math.abs(func.b) < 0.001) {
+                if (Math.abs(func.a) > 0.001) {
+                    var vx = -func.c / func.a;
+                    ctx.moveTo(toCanvasX(vx), 0); ctx.lineTo(toCanvasX(vx), 800);
+                    ctx.stroke();
+                }
+                return;
+            }
+
+            for(var px = 0; px <= 800; px += 2) {
+                var mathX = (px - cx) / scale;
+                var mathY = 0;
+
+                if (func.type === 'parabola' || func.type === 'abs_parabola') {
+                    mathY = func.a * mathX * mathX + func.b * mathX + func.c;
+                    if (func.type === 'abs_parabola') mathY = Math.abs(mathY);
+                } 
+                else if (func.type === 'explicit' || func.type === 'abs_line') {
+                    mathY = func.m * mathX + func.q;
+                    if (func.type === 'abs_line') mathY = Math.abs(mathY);
+                }
+                else if (func.type === 'implicit') {
+                    mathY = (-func.a * mathX - func.c) / func.b;
+                }
+
+                var py = toCanvasY(mathY);
+                
+                // Evitiamo linee impazzite se schizza fuori dallo schermo in verticale
+                if (py > -1000 && py < 1800) {
+                    if (firstPoint) { ctx.moveTo(px, py); firstPoint = false; } 
+                    else { ctx.lineTo(px, py); }
+                } else {
+                    firstPoint = true; // Stacca la penna
+                }
+            }
+            ctx.stroke();
+        }
+
+        // Controllo Validità Punto (Necessario per i valori assoluti)
+        function verifyPoint(x, y) {
+            var eq1 = getEq1(); var eq2 = getEq2();
+            var valid1 = false, valid2 = false;
+            var tol = 0.05;
+
+            // Check Eq1
+            var y1 = eq1.a * x * x + eq1.b * x + eq1.c;
+            if (eq1.type === 'abs_parabola') y1 = Math.abs(y1);
+            if (Math.abs(y - y1) < tol) valid1 = true;
+
+            // Check Eq2
+            if (eq2.type === 'implicit') {
+                if (Math.abs(eq2.a * x + eq2.b * y + eq2.c) < tol) valid2 = true;
+            } else {
+                var y2 = eq2.m * x + eq2.q;
+                if (eq2.type === 'abs_line') y2 = Math.abs(y2);
+                if (Math.abs(y - y2) < tol) valid2 = true;
+            }
+            return valid1 && valid2;
+        }
+
+        function safeDraw() {
+            ctx.clearRect(0, 0, 800, 800);
+
+            // Griglia Adattiva
+            var gridStep = 1;
+            if (viewSize > 15) gridStep = 2;
+            if (viewSize > 30) gridStep = 5;
+            if (viewSize > 60) gridStep = 10;
+
+            ctx.beginPath(); ctx.strokeStyle = '#e0e0e0'; ctx.lineWidth = 1;
+            for (var i = -viewSize; i <= viewSize; i += gridStep) {
+                ctx.moveTo(toCanvasX(i), 0); ctx.lineTo(toCanvasX(i), 800);
+                ctx.moveTo(0, toCanvasY(i)); ctx.lineTo(800, toCanvasY(i));
+            }
+            ctx.stroke();
+
+            // Assi Principali
+            ctx.beginPath(); ctx.strokeStyle = '#888'; ctx.lineWidth = 3;
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, 800); 
+            ctx.moveTo(0, cy); ctx.lineTo(800, cy); 
+            ctx.stroke();
+
+            ctx.fillStyle = '#555'; ctx.font = '16px Arial';
+            for (var i = -viewSize; i <= viewSize; i += gridStep) {
+                if (i !== 0) {
+                    ctx.fillText(i, toCanvasX(i) + 5, cy + 20);
+                    ctx.fillText(i, cx + 5, toCanvasY(i) - 5);
+                }
+            }
+
+            var eq1 = getEq1(); var eq2 = getEq2();
+            if (eq1Active) plotFunction(eq1, '#9b59b6');
+            if (eq2Active) plotFunction(eq2, '#3498DB');
+
+            var statusDiv = document.getElementById('sysStatus');
+            var pointDiv = document.getElementById('sysPoint');
+
+            if (!eq1Active || !eq2Active) {
+                statusDiv.innerText = "Sistema Incompleto"; statusDiv.style.color = "#ccc";
+                pointDiv.innerText = "Attiva entrambe le equazioni"; pointDiv.style.color = "#ccc";
+                return;
+            }
+
+            // Motore Algebrico Intersezioni
+            // Scompongo tutto in "rami" semplici: Parabola vs Retta (y = Ax^2+Bx+C vs y = Mx+Q)
+            var ramiP = [ {a: eq1.a, b: eq1.b, c: eq1.c} ];
+            if (eq1.type === 'abs_parabola') ramiP.push({a: -eq1.a, b: -eq1.b, c: -eq1.c});
+
+            var ramiR = [];
+            var isVertical = false; var vertX = 0;
+            
+            if (eq2.type === 'implicit') {
+                if (Math.abs(eq2.b) < 0.001 && Math.abs(eq2.a) > 0.001) { isVertical = true; vertX = -eq2.c / eq2.a; } 
+                else { ramiR.push({m: -eq2.a/eq2.b, q: -eq2.c/eq2.b}); }
+            } else {
+                ramiR.push({m: eq2.m, q: eq2.q});
+                if (eq2.type === 'abs_line') ramiR.push({m: -eq2.m, q: -eq2.q});
+            }
+
+            var rawPoints = [];
+
+            if (isVertical) {
+                for (var i=0; i<ramiP.length; i++) {
+                    var rp = ramiP[i];
+                    var py = rp.a * vertX * vertX + rp.b * vertX + rp.c;
+                    rawPoints.push({x: vertX, y: py});
+                }
+            } else {
+                for (var i=0; i<ramiP.length; i++) {
+                    for (var j=0; j<ramiR.length; j++) {
+                        var A = ramiP[i].a;
+                        var B = ramiP[i].b - ramiR[j].m;
+                        var C = ramiP[i].c - ramiR[j].q;
+
+                        if (Math.abs(A) < 0.001) {
+                            if (Math.abs(B) > 0.001) {
+                                var x = -C / B; var y = ramiR[j].m * x + ramiR[j].q;
+                                rawPoints.push({x: x, y: y});
+                            }
+                        } else {
+                            var delta = B*B - 4*A*C;
+                            if (delta >= -0.001) {
+                                if (delta < 0) delta = 0; // Tolleranza
+                                var x1 = (-B + Math.sqrt(delta)) / (2*A);
+                                var y1 = ramiR[j].m * x1 + ramiR[j].q;
+                                rawPoints.push({x: x1, y: y1});
+                                
+                                var x2 = (-B - Math.sqrt(delta)) / (2*A);
+                                var y2 = ramiR[j].m * x2 + ramiR[j].q;
+                                rawPoints.push({x: x2, y: y2});
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Filtraggio (Rimuovi punti falsi del modulo e duplicati)
+            var validPoints = [];
+            for (var p=0; p<rawPoints.length; p++) {
+                var pt = rawPoints[p];
+                if (verifyPoint(pt.x, pt.y)) {
+                    var dup = false;
+                    for (var v=0; v<validPoints.length; v++) {
+                        if (Math.abs(validPoints[v].x - pt.x) < 0.01 && Math.abs(validPoints[v].y - pt.y) < 0.01) dup = true;
+                    }
+                    if (!dup) validPoints.push(pt);
+                }
+            }
+
+            // Ordina per coordinata X crescente
+            validPoints.sort(function(a, b){ return a.x - b.x; });
+
+            // Stampa Risultati
+            if (validPoints.length === 0) {
+                statusDiv.innerText = "Sistema Impossibile (Esterne)"; statusDiv.style.color = "#e74c3c";
+                pointDiv.innerHTML = "0 Soluzioni reali"; pointDiv.style.color = "#e74c3c";
+            } else {
+                if (validPoints.length === 1) { statusDiv.innerText = "Sistema Determinato (Tangenza)"; statusDiv.style.color = "#f1c40f"; } 
+                else if (validPoints.length === 2) { statusDiv.innerText = "Sistema Determinato (Secanti)"; statusDiv.style.color = "#2ECC71"; } 
+                else { statusDiv.innerText = validPoints.length + " Soluzioni (Intersezioni Multiple)"; statusDiv.style.color = "#9b59b6"; }
+                
+                var pointsHtml = "";
+                for(var p=0; p<validPoints.length; p++) {
+                    pointsHtml += "( " + validPoints[p].x.toFixed(2) + " ; " + validPoints[p].y.toFixed(2) + " )<br>";
+                    
+                    // Marker e Tratteggi
+                    ctx.beginPath(); ctx.arc(toCanvasX(validPoints[p].x), toCanvasY(validPoints[p].y), 8, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#2ECC71'; ctx.fill(); ctx.strokeStyle = 'white'; ctx.lineWidth = 3; ctx.stroke();
+                    
+                    ctx.beginPath(); ctx.strokeStyle = '#2ECC71'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+                    ctx.moveTo(toCanvasX(validPoints[p].x), toCanvasY(validPoints[p].y)); ctx.lineTo(toCanvasX(validPoints[p].x), cy);
+                    ctx.moveTo(toCanvasX(validPoints[p].x), toCanvasY(validPoints[p].y)); ctx.lineTo(cx, toCanvasY(validPoints[p].y));
+                    ctx.stroke(); ctx.setLineDash([]);
+                }
+                pointDiv.innerHTML = pointsHtml;
+                pointDiv.style.color = "#2ECC71";
+            }
+        }
+
+        window.onload = function() { setTimeout(safeDraw, 200); };
+    </script>
+</body>
+</html>

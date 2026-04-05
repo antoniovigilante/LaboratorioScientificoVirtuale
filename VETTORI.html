@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Vettori V5</title>
+    
+    <style>
+        :root {
+            --vec-a: #FF416C; --vec-b: #3498DB; --vec-r: #2ECC71; 
+            --dark: #2C3E50; --light: #ECF0F1; --bg-color: #1a252f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a252f; 
+            background: linear-gradient(135deg, var(--dark), var(--bg-color));
+            color: var(--light);
+            margin: 0; padding: 15px;
+        }
+
+        h1 {
+            text-align: center; color: #f1c40f;
+            font-size: 2.2em; margin-top: 0; margin-bottom: 15px; text-transform: uppercase;
+        }
+
+        .container {
+            background: #2C3E50; border-radius: 20px; padding: 20px;
+            max-width: 1000px; margin: 0 auto; width: 100%;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5); box-sizing: border-box; display: block; 
+        }
+
+        .canvas-wrapper {
+            width: 100%; max-width: 600px; margin: 0 auto 20px auto;
+            background: white; border-radius: 15px; padding: 10px;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.2); box-sizing: border-box; text-align: center;
+        }
+
+        canvas {
+            background: #f8f9fa; border-radius: 10px; display: block;
+            margin: 0 auto; width: 100%; height: auto; border: 1px solid #ddd;
+        }
+
+        .controls { display: block; }
+
+        .control-group {
+            background: #1e2a35; padding: 15px; border-radius: 15px;
+            border-left: 5px solid; margin-bottom: 15px;
+        }
+
+        .group-a { border-left-color: var(--vec-a); }
+        .group-b { border-left-color: var(--vec-b); }
+        .group-op { border-left-color: #f1c40f; }
+
+        .control-group h3 { margin-top: 0; margin-bottom: 10px; font-size: 1.1em; }
+        .color-a { color: var(--vec-a); } .color-b { color: var(--vec-b); }
+
+        .input-row { display: flex; margin-bottom: 10px; gap: 10px; }
+        .input-box { flex: 1; display: flex; flex-direction: column; }
+        label { font-size: 0.8em; font-weight: bold; color: #ccc; margin-bottom: 4px; }
+
+        /* --- STILI PULSANTI + / - --- */
+        .custom-input-group {
+            display: flex; align-items: center; background: var(--light);
+            border-radius: 8px; border: 2px solid #555; overflow: hidden; height: 40px;
+        }
+        .btn-step {
+            background: #bdc3c7; border: none; color: var(--dark);
+            font-size: 1.5em; font-weight: bold; width: 40px; height: 100%;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .btn-step:active { background: #95a5a6; }
+        .custom-input-group input {
+            flex: 1; width: 100%; height: 100%; border: none; text-align: center;
+            font-size: 1.1em; font-weight: bold; color: var(--dark);
+            background: transparent; box-sizing: border-box; touch-action: manipulation;
+        }
+        .custom-input-group input:focus { outline: none; background: #fff; }
+
+        select {
+            width: 100%; padding: 10px; font-size: 1.1em; font-weight: bold;
+            border-radius: 8px; border: 2px solid #555; background: #ECF0F1;
+            color: #2C3E50; box-sizing: border-box;
+        }
+
+        .results-panel { background: #193a27; border: 2px dashed var(--vec-r); padding: 15px; border-radius: 15px; }
+        .result-grid { display: flex; flex-wrap: wrap; }
+        .res-item { background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; text-align: center; flex: 1; min-width: 40%; margin: 5px; box-sizing: border-box; }
+        .res-val { display: block; font-size: 1.2em; font-weight: bold; color: var(--vec-r); margin-top: 5px; }
+		
+		.btn-back { background: transparent; border: 2px solid #bdc3c7; color: #bdc3c7; padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: #bdc3c7; color: var(--dark); }
+        
+		@media (min-width: 900px) {
+            .container { display: flex; flex-direction: row; }
+            .canvas-wrapper { width: 55%; margin: 0 30px 0 0; }
+            .controls { width: 45%; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📐 Analisi Vettoriale</h1>
+
+    <div class="container">
+        <div class="canvas-wrapper">
+            <canvas id="vectorCanvas" width="800" height="800"></canvas>
+        </div>
+
+        <div class="controls">
+		
+			<a href="index.html" class="btn-back">◀ Torna al Portale</a>
+			
+            <div class="control-group group-op">
+                <h3>⚙️ Impostazioni</h3>
+                <select id="operation" onchange="calculateResult()">
+                    <option value="add">Somma (R = A + B)</option>
+                    <option value="sub">Differenza (R = A - B)</option>
+                </select>
+                <select id="drawMethod" onchange="calculateResult()" style="margin-top: 10px;">
+                    <option value="parallelogram">Metodo Parallelogramma</option>
+                    <option value="headToTail">Metodo Punta-Coda</option>
+                </select>
+            </div>
+
+            <div class="control-group group-a">
+                <h3 class="color-a">Vettore A</h3>
+                <div class="input-row">
+                    <div class="input-box">
+                        <label>X (Ax)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('ax', -0.5, 'cartA')">-</button>
+                            <input type="text" inputmode="decimal" id="ax" value="4.00" oninput="updateFromCartesian('a')">
+                            <button class="btn-step" onclick="stepValue('ax', 0.5, 'cartA')">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>Y (Ay)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('ay', -0.5, 'cartA')">-</button>
+                            <input type="text" inputmode="decimal" id="ay" value="3.00" oninput="updateFromCartesian('a')">
+                            <button class="btn-step" onclick="stepValue('ay', 0.5, 'cartA')">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div class="input-box">
+                        <label>Modulo |A|</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('am', -0.5, 'polA')">-</button>
+                            <input type="text" inputmode="decimal" id="am" value="5.00" oninput="updateFromPolar('a')">
+                            <button class="btn-step" onclick="stepValue('am', 0.5, 'polA')">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>Angolo θ°</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('aa', -5, 'polA')">-</button>
+                            <input type="text" inputmode="decimal" id="aa" value="36.87" oninput="updateFromPolar('a')">
+                            <button class="btn-step" onclick="stepValue('aa', 5, 'polA')">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group group-b">
+                <h3 class="color-b">Vettore B</h3>
+                <div class="input-row">
+                    <div class="input-box">
+                        <label>X (Bx)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('bx', -0.5, 'cartB')">-</button>
+                            <input type="text" inputmode="decimal" id="bx" value="2.00" oninput="updateFromCartesian('b')">
+                            <button class="btn-step" onclick="stepValue('bx', 0.5, 'cartB')">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>Y (By)</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('by', -0.5, 'cartB')">-</button>
+                            <input type="text" inputmode="decimal" id="by" value="-5.00" oninput="updateFromCartesian('b')">
+                            <button class="btn-step" onclick="stepValue('by', 0.5, 'cartB')">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div class="input-box">
+                        <label>Modulo |B|</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('bm', -0.5, 'polB')">-</button>
+                            <input type="text" inputmode="decimal" id="bm" value="5.39" oninput="updateFromPolar('b')">
+                            <button class="btn-step" onclick="stepValue('bm', 0.5, 'polB')">+</button>
+                        </div>
+                    </div>
+                    <div class="input-box">
+                        <label>Angolo θ°</label>
+                        <div class="custom-input-group">
+                            <button class="btn-step" onclick="stepValue('ba', -5, 'polB')">-</button>
+                            <input type="text" inputmode="decimal" id="ba" value="291.80" oninput="updateFromPolar('b')">
+                            <button class="btn-step" onclick="stepValue('ba', 5, 'polB')">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <h3 style="color: #2ECC71; margin-top: 0; text-align: center;">Vettore Risultante (R)</h3>
+                <div class="result-grid">
+                    <div class="res-item"><span>Rx</span><span class="res-val" id="resX">0.00</span></div>
+                    <div class="res-item"><span>Ry</span><span class="res-val" id="resY">0.00</span></div>
+                    <div class="res-item"><span>Modulo</span><span class="res-val" id="resMod">0.00</span></div>
+                    <div class="res-item"><span>Angolo</span><span class="res-val" id="resAng">0.0°</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var canvas = document.getElementById('vectorCanvas');
+        var ctx = canvas.getContext('2d');
+        var cx = 400; var cy = 400; 
+
+        var colorA = '#FF416C'; var colorB = '#3498DB'; var colorR = '#2ECC71';
+        var colorB_faded = 'rgba(52, 152, 219, 0.25)'; var colorGrid = '#e0e0e0'; var colorAxis = '#888888';
+        var currentScale = 40; 
+
+        function getSafeValue(id) {
+            var val = document.getElementById(id).value;
+            if (!val) return 0;
+            val = val.toString().replace(',', '.'); 
+            var n = parseFloat(val);
+            return isNaN(n) ? 0 : n;
+        }
+
+        // Funzione per pulsanti personalizzati +/-
+        function stepValue(id, step, mode) {
+            var val = getSafeValue(id);
+            val += step;
+            // Previene modulo negativo
+            if ((id === 'am' || id === 'bm') && val < 0) val = 0;
+            // Mantiene angolo tra 0 e 360
+            if (id === 'aa' || id === 'ba') {
+                if (val < 0) val += 360;
+                if (val >= 360) val -= 360;
+            }
+            
+            document.getElementById(id).value = val.toFixed(2);
+            
+            if (mode === 'cartA') updateFromCartesian('a');
+            if (mode === 'cartB') updateFromCartesian('b');
+            if (mode === 'polA') updateFromPolar('a');
+            if (mode === 'polB') updateFromPolar('b');
+        }
+
+        function updateFromCartesian(vec) {
+            var x = getSafeValue(vec + 'x'); var y = getSafeValue(vec + 'y');
+            var mod = Math.sqrt(x*x + y*y);
+            var ang = Math.atan2(y, x) * (180 / Math.PI);
+            if(ang < 0) ang += 360;
+            document.getElementById(vec + 'm').value = mod.toFixed(2);
+            document.getElementById(vec + 'a').value = ang.toFixed(2);
+            calculateResult();
+        }
+
+        function updateFromPolar(vec) {
+            var mod = getSafeValue(vec + 'm'); var ang = getSafeValue(vec + 'a');
+            var rad = ang * Math.PI / 180;
+            var x = mod * Math.cos(rad); var y = mod * Math.sin(rad);
+            document.getElementById(vec + 'x').value = x.toFixed(2);
+            document.getElementById(vec + 'y').value = y.toFixed(2);
+            calculateResult();
+        }
+
+        function calculateResult() {
+            var ax = getSafeValue('ax'); var ay = getSafeValue('ay');
+            var bx = getSafeValue('bx'); var by = getSafeValue('by');
+            var op = document.getElementById('operation').value;
+            var method = document.getElementById('drawMethod').value;
+
+            var rx, ry;
+            if (op === 'add') { rx = ax + bx; ry = ay + by; } 
+            else { rx = ax - bx; ry = ay - by; }
+
+            document.getElementById('resX').innerText = rx.toFixed(2);
+            document.getElementById('resY').innerText = ry.toFixed(2);
+            
+            var moduloR = Math.sqrt(rx*rx + ry*ry);
+            document.getElementById('resMod').innerText = moduloR.toFixed(2);
+
+            var angoloR = Math.atan2(ry, rx) * (180 / Math.PI);
+            if (angoloR < 0) angoloR += 360; 
+            document.getElementById('resAng').innerText = angoloR.toFixed(1) + '°';
+
+            drawAll(ax, ay, bx, by, rx, ry, op, method);
+        }
+
+        function toCanvasX(x) { return cx + (x * currentScale); }
+        function toCanvasY(y) { return cy - (y * currentScale); } 
+
+        function drawAll(ax, ay, bx, by, rx, ry, op, method) {
+            ctx.clearRect(0, 0, 800, 800);
+            var maxVal = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by), Math.abs(rx), Math.abs(ry), 5);
+            var maxRadiusPx = 340; 
+            currentScale = maxRadiusPx / maxVal;
+
+            var gridUnit = Math.ceil(maxVal / 6); 
+            if(gridUnit === 0) gridUnit = 1;
+            var gridPx = gridUnit * currentScale;
+
+            ctx.beginPath(); ctx.strokeStyle = colorGrid; ctx.lineWidth = 2; 
+            for (var x = 0; x <= 400; x += gridPx) {
+                ctx.moveTo(cx + x, 0); ctx.lineTo(cx + x, 800);
+                ctx.moveTo(cx - x, 0); ctx.lineTo(cx - x, 800);
+            }
+            for (var y = 0; y <= 400; y += gridPx) {
+                ctx.moveTo(0, cy + y); ctx.lineTo(800, cy + y);
+                ctx.moveTo(0, cy - y); ctx.lineTo(800, cy - y);
+            }
+            ctx.stroke();
+
+            ctx.beginPath(); ctx.strokeStyle = colorAxis; ctx.lineWidth = 4;
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, 800); ctx.moveTo(0, cy); ctx.lineTo(800, cy); 
+            ctx.stroke();
+
+            ctx.fillStyle = '#555'; ctx.font = 'bold 18px Arial';
+            for (var i = gridUnit; i <= maxVal; i += gridUnit) {
+                ctx.fillText(i, toCanvasX(i) + 8, cy + 25); ctx.fillText(i, cx + 8, toCanvasY(i) - 8);
+                ctx.fillText(-i, toCanvasX(-i) + 8, cy + 25); ctx.fillText(-i, cx + 8, toCanvasY(-i) - 8);
+            }
+            ctx.font = 'bold 24px Arial'; ctx.fillText('X', 770, cy - 15); ctx.fillText('Y', cx + 15, 30);
+
+            var oX = cx; var oY = cy;
+            var cAx = toCanvasX(ax); var cAy = toCanvasY(ay);
+            var cBx = toCanvasX(bx); var cBy = toCanvasY(by);
+            var cRx = toCanvasX(rx); var cRy = toCanvasY(ry);
+
+            if (method === 'parallelogram') {
+                if (op === 'sub') {
+                    var cMinusBx = toCanvasX(-bx); var cMinusBy = toCanvasY(-by);
+                    drawArrow(oX, oY, cMinusBx, cMinusBy, colorB, true, '-B');
+                    drawDashedLine(cAx, cAy, cRx, cRy, colorB); drawDashedLine(cMinusBx, cMinusBy, cRx, cRy, colorA); 
+                } else {
+                    drawDashedLine(cAx, cAy, cRx, cRy, colorB); drawDashedLine(cBx, cBy, cRx, cRy, colorA); 
+                }
+                drawArrow(oX, oY, cAx, cAy, colorA, false, 'A'); drawArrow(oX, oY, cBx, cBy, colorB, false, 'B'); 
+            } 
+            else if (method === 'headToTail') {
+                if (op === 'sub') {
+                    var cMinusBx2 = toCanvasX(-bx); var cMinusBy2 = toCanvasY(-by);
+                    drawArrow(oX, oY, cMinusBx2, cMinusBy2, colorB_faded, false, ''); 
+                    drawArrow(oX, oY, cBx, cBy, colorB_faded, false, 'B(orig)');
+                    drawArrow(oX, oY, cAx, cAy, colorA, false, 'A');
+                    drawArrow(cAx, cAy, cRx, cRy, colorB, false, '-B'); 
+                } else {
+                    drawArrow(oX, oY, cBx, cBy, colorB_faded, false, 'B(orig)');
+                    drawArrow(oX, oY, cAx, cAy, colorA, false, 'A');
+                    drawArrow(cAx, cAy, cRx, cRy, colorB, false, 'B'); 
+                }
+            }
+            drawDashedLine(cRx, cRy, cRx, oY, colorR); drawDashedLine(cRx, cRy, oX, cRy, colorR); 
+            drawArrow(oX, oY, cRx, cRy, colorR, false, 'R');
+        }
+
+        function drawArrow(startX, startY, endX, endY, color, isDashed, label) {
+            if (typeof isDashed === 'undefined') { isDashed = false; }
+            if (typeof label === 'undefined') { label = ''; }
+            var headlen = 20; var dx = endX - startX; var dy = endY - startY; var angle = Math.atan2(dy, dx);
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 5; 
+            if (isDashed) { if (ctx.setLineDash) { ctx.setLineDash([8, 8]); } ctx.lineWidth = 3; } 
+            else { if (ctx.setLineDash) { ctx.setLineDash([]); } }
+            ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke();
+            ctx.beginPath(); if (ctx.setLineDash) { ctx.setLineDash([]); } ctx.fillStyle = color;
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headlen * Math.cos(angle + Math.PI / 6), endY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(endX, endY); ctx.fill();
+            if (label !== '') {
+                ctx.fillStyle = 'white'; ctx.font = 'bold 22px Arial';
+                ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 6;
+                ctx.fillText(label, endX + 15, endY - 15); ctx.shadowBlur = 0; 
+            }
+        }
+
+        function drawDashedLine(startX, startY, endX, endY, color) {
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+            if (ctx.setLineDash) { ctx.setLineDash([8, 8]); }
+            ctx.moveTo(startX, startY); ctx.lineTo(endX, endY); ctx.stroke(); 
+            if (ctx.setLineDash) { ctx.setLineDash([]); }
+        }
+
+        window.onload = function() { setTimeout(calculateResult, 300); };
+    </script>
+</body>
+</html>

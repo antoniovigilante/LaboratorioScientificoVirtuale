@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Leve V6</title>
+    <style>
+        :root { --primary: #FF416C; --info: #3498DB; --warning: #F1C40F; --dark: #2C3E50; --light: #ECF0F1;}
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a252f; color: var(--light); margin: 0; padding: 15px; }
+        h1 { color: #f1c40f; text-transform: uppercase; margin-top: 0; margin-bottom: 15px; text-align: center;}
+        .container { background: rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 20px; max-width: 1000px; margin: 0 auto; box-sizing: border-box; }
+        
+        /* Pannello Teoria */
+        .theory-panel { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 15px; text-align: center; margin-bottom: 20px; border: 2px solid rgba(255,255,255,0.1); }
+        .theory-panel h2 { margin-top: 0; color: #f39c12; font-size: 1.2em; }
+        .formula-box { font-family: monospace; font-size: 1.3em; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; display: inline-block;}
+        .p-color { color: var(--primary); } .r-color { color: var(--info); } .eq-sign { color: var(--warning); font-weight: bold; margin: 0 10px;}
+        
+        .interactive-area { display: block; }
+        .visualizer { position: relative; min-height: 350px; background: rgba(0,0,0,0.3); border-radius: 15px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+        .controls { display: block; }
+        .control-group { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 15px; border-left: 5px solid var(--primary); margin-bottom: 15px;}
+        .control-group.resistenza { border-left-color: var(--info); }
+        
+        .custom-input-group { display: flex; align-items: center; background: var(--light); border-radius: 8px; border: 2px solid #555; height: 40px; margin-bottom: 10px; }
+        .btn-step { background: #bdc3c7; border: none; color: var(--dark); font-size: 1.5em; font-weight: bold; width: 40px; height: 100%; cursor: pointer; touch-action: manipulation; }
+        .btn-step:active { background: #95a5a6; }
+        .custom-input-group input { flex: 1; width: 100%; height: 100%; border: none; text-align: center; font-size: 1.1em; font-weight: bold; color: var(--dark); background: transparent; touch-action: manipulation; }
+        
+        select, .btn-sfida { width: 100%; padding: 10px; font-size: 1.1em; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; margin-bottom: 15px; background: var(--light); color: var(--dark);}
+        .btn-sfida { background: #27ae60; color: white; margin-top: 10px; }
+        
+        .beam-wrapper { position: absolute; width: 80%; height: 15px; left: 10%; top: 150px; transition: transform 0.5s ease; }
+        .beam { width: 100%; height: 100%; background: #f39c12; border-radius: 10px; position: relative; }
+        .fulcrum { position: absolute; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 40px solid var(--light); top: 163px; transition: left 0.5s ease; }
+        .app-point { position: absolute; width: 14px; height: 14px; border-radius: 50%; top: 0.5px; z-index: 5; }
+        .app-point.potenza { background: var(--primary); } .app-point.resistenza { background: var(--info); }
+        .vector { position: absolute; width: 4px; left: calc(50% - 2px); z-index: 4; transition: height 0.3s ease, transform 0.3s ease; display: block; }
+        .vector-p { background-color: var(--primary); } .vector-p.dir-down::after { border-top: 12px solid var(--primary); } .vector-p.dir-up::after { border-bottom: 12px solid var(--primary); }
+        .vector-r { background-color: var(--info); } .vector-r.dir-down::after { border-top: 12px solid var(--info); } .vector-r.dir-up::after { border-bottom: 12px solid var(--info); }
+        .vector.dir-down { top: 50%; transform-origin: top center; } .vector.dir-down::after { content: ''; position: absolute; bottom: -12px; left: -4px; border-left: 6px solid transparent; border-right: 6px solid transparent; }
+        .vector.dir-up { bottom: 50%; transform-origin: bottom center; } .vector.dir-up::after { content: ''; position: absolute; top: -12px; left: -4px; border-left: 6px solid transparent; border-right: 6px solid transparent; }
+        
+        .status-panel { text-align: center; font-size: 1.3em; font-weight: bold; margin-bottom: 20px; padding: 10px; border-radius: 10px; }
+        .sfida-panel { background: rgba(241, 196, 15, 0.2); border: 2px dashed var(--warning); padding: 15px; border-radius: 15px; text-align: center; display: none; }
+        .sfida-panel.active { display: block; }
+
+        .planet-badge { background: #e74c3c; color: white; font-size: 0.8em; padding: 3px 8px; border-radius: 10px; float: right;}
+        
+        .btn-back { background: transparent; border: 2px solid #bdc3c7; color: #bdc3c7; padding: 10px 20px; font-size: 1.1em; border-radius: 10px; cursor: pointer; text-decoration: none; display: inline-block; margin-bottom: 15px; transition: 0.3s;}
+        .btn-back:hover { background: #bdc3c7; color: var(--dark); }
+
+        @media (min-width: 900px) { .interactive-area { display: flex; flex-direction: row; } .visualizer { flex: 1.5; margin-right: 20px; margin-bottom: 0;} .controls { flex: 1; } }
+    </style>
+</head>
+<body>
+    <h1>⚙️ Magic Leve</h1>
+    <div class="container">
+        
+        <a href="index.html" class="btn-back">◀ Torna al Portale</a>
+
+        <div class="theory-panel">
+            <h2>📚 Equivalenza dei Momenti (Equilibrio)</h2>
+            <div class="formula-box">
+                <div><span class="p-color">F<sub>m</sub> &times; b<sub>m</sub></span> <span class="eq-sign">=</span> <span class="r-color">F<sub>r</sub> &times; b<sub>r</sub></span></div>
+                <div style="color: #aaa; font-size: 0.8em; margin-top: 5px;" id="dynCalc">50 &times; 2 = 50 &times; 2</div>
+                <div style="font-size: 1.2em; margin-top: 5px;"><span class="p-color" id="resP">100</span> <span class="eq-sign" id="resEq">=</span> <span class="r-color" id="resR">100</span></div>
+            </div>
+        </div>
+
+        <select id="tipoLeva" onchange="calcolaFisica()">
+            <option value="1">Leva 1° Genere (Fulcro in mezzo)</option>
+            <option value="2">Leva 2° Genere (Sempre Vantaggiosa)</option>
+            <option value="3">Leva 3° Genere (Sempre Svantaggiosa)</option>
+        </select>
+        
+        <div id="statusMsg" class="status-panel" style="background: rgba(46, 204, 113, 0.3);">Inizia a sperimentare!</div>
+        
+        <div class="interactive-area">
+            <div class="visualizer" id="visualizer">
+                <div class="beam-wrapper" id="beamWrapper">
+                    <div class="beam">
+                        <div class="app-point potenza" id="boxP"><div class="vector vector-p" id="vectorP"></div></div>
+                        <div class="app-point resistenza" id="boxR"><div class="vector vector-r" id="vectorR"></div></div>
+                    </div>
+                </div>
+                <div class="fulcrum" id="fulcrum"></div>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <h3 class="p-color">Forza Motrice (Fm)</h3>
+                    <label style="color:#ddd;">Forza Applicata (Newton)</label>
+                    <div class="custom-input-group">
+                        <button class="btn-step" onclick="stepValue('inP', -5, 1)">-</button>
+                        <input type="text" inputmode="decimal" id="inP" value="98.10" oninput="calcolaFisica()">
+                        <button class="btn-step" onclick="stepValue('inP', 5, 1)">+</button>
+                    </div>
+                    <label style="color:#ddd;">Braccio Motrice (bm) in Metri</label>
+                    <div class="custom-input-group">
+                        <button class="btn-step" onclick="stepValue('inBp', -0.5, 0.1)">-</button>
+                        <input type="text" inputmode="decimal" id="inBp" value="2.00" oninput="calcolaFisica()">
+                        <button class="btn-step" onclick="stepValue('inBp', 0.5, 0.1)">+</button>
+                    </div>
+                </div>
+                
+                <div class="control-group resistenza">
+                    <h3 class="r-color">Corpo Resistente (Massa)</h3>
+                    <label style="color:#ddd;">Gravità del Pianeta <span class="planet-badge" id="calcFr">Fr = 98.1 N</span></label>
+                    <select id="gravity" onchange="calcolaFisica()" style="margin-bottom: 10px;">
+                        <option value="9.81">🌍 Terra (g = 9.81 m/s²)</option>
+                        <option value="1.62">🌕 Luna (g = 1.62 m/s²)</option>
+                        <option value="3.71">🔴 Marte (g = 3.71 m/s²)</option>
+                    </select>
+
+                    <label style="color:#ddd;">Massa del corpo (kg)</label>
+                    <div class="custom-input-group">
+                        <button class="btn-step" onclick="stepValue('inM', -1, 0.1)">-</button>
+                        <input type="text" inputmode="decimal" id="inM" value="10.00" oninput="calcolaFisica()">
+                        <button class="btn-step" onclick="stepValue('inM', 1, 0.1)">+</button>
+                    </div>
+                    <label style="color:#ddd;">Braccio Resistente (br) in Metri</label>
+                    <div class="custom-input-group">
+                        <button class="btn-step" onclick="stepValue('inBr', -0.5, 0.1)">-</button>
+                        <input type="text" inputmode="decimal" id="inBr" value="2.00" oninput="calcolaFisica()">
+                        <button class="btn-step" onclick="stepValue('inBr', 0.5, 0.1)">+</button>
+                    </div>
+                </div>
+                <button class="btn-sfida" onclick="avviaSfida()">🎮 Sfida di Equilibrio!</button>
+                <div id="sfidaArea" class="sfida-panel"><p id="testoSfida" style="margin:0;"></p></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getSafeValue(id) {
+            var val = document.getElementById(id).value;
+            if (!val) return 0;
+            return parseFloat(val.toString().replace(',', '.')) || 0;
+        }
+
+        function stepValue(id, step, min) {
+            var val = getSafeValue(id);
+            val += step;
+            if (val < min) val = min;
+            document.getElementById(id).value = val.toFixed(2);
+            calcolaFisica();
+        }
+
+        function calcolaFisica() {
+            var tipo = document.getElementById('tipoLeva').value;
+            var pVal = getSafeValue('inP'); 
+            var bpVal = getSafeValue('inBp');
+            
+            var mVal = getSafeValue('inM');
+            var gVal = parseFloat(document.getElementById('gravity').value);
+            var rVal = mVal * gVal; 
+            var brVal = getSafeValue('inBr');
+
+            document.getElementById('calcFr').innerText = "F. Peso = " + rVal.toFixed(1) + " N";
+
+            if(tipo === "2" && brVal >= bpVal) { brVal = Math.max(0.1, bpVal - 0.1); document.getElementById('inBr').value = brVal.toFixed(2); }
+            if(tipo === "3" && bpVal >= brVal) { bpVal = Math.max(0.1, brVal - 0.1); document.getElementById('inBp').value = bpVal.toFixed(2); }
+
+            var drawBp = Math.min(bpVal, 10.0); var drawBr = Math.min(brVal, 10.0);
+            var fulcrumPct, xP_pct, xR_pct;
+            var beam = document.getElementById('beamWrapper');
+
+            if(tipo === "1") {
+                fulcrumPct = 50; xP_pct = fulcrumPct - (drawBp * 4.0); xR_pct = fulcrumPct + (drawBr * 4.0); 
+                beam.style.transformOrigin = "50% center";
+            } else {
+                fulcrumPct = 90; xP_pct = fulcrumPct - (drawBp * 8.0); xR_pct = fulcrumPct - (drawBr * 8.0); 
+                beam.style.transformOrigin = "100% center"; 
+            }
+
+            document.getElementById('fulcrum').style.left = "calc(" + fulcrumPct + "% - 20px)";
+            document.getElementById('boxP').style.left = "calc(" + (((xP_pct - 10) / 80) * 100) + "% - 7px)";
+            document.getElementById('boxR').style.left = "calc(" + (((xR_pct - 10) / 80) * 100) + "% - 7px)";
+
+            document.getElementById('vectorP').className = "vector vector-p dir-down";
+            if (tipo === "1") { document.getElementById('vectorR').className = "vector vector-r dir-down"; } 
+            else { document.getElementById('vectorR').className = "vector vector-r dir-up"; }
+
+            var mP = Math.round(pVal * bpVal * 100) / 100;
+            var mR = Math.round(rVal * brVal * 100) / 100;
+            
+            document.getElementById('dynCalc').innerHTML = pVal.toFixed(1) + " &times; " + bpVal.toFixed(1) + " &nbsp; | &nbsp; " + rVal.toFixed(1) + " &times; " + brVal.toFixed(1);
+            document.getElementById('resP').innerText = mP.toFixed(1);
+            document.getElementById('resR').innerText = mR.toFixed(1);
+
+            var msg = document.getElementById('statusMsg');
+            var eqSign = document.getElementById('resEq');
+            var inc = 0;
+            
+            // Logica dell'inclinazione proporzionale
+            var tolleranza = 0.5; // Leggera tolleranza per arrotondamenti
+            
+            if (Math.abs(mP - mR) <= tolleranza) {
+                inc = 0;
+                msg.style.background = "rgba(46, 204, 113, 0.3)"; 
+                msg.innerHTML = "⚖️ PERFETTO EQUILIBRIO!"; 
+                eqSign.innerHTML = "=";
+            } else {
+                // Calcola l'inclinazione in base al rapporto di squilibrio (Massimo 25 gradi)
+                var maxAngle = 25;
+                var ratio = (mR - mP) / (mR + mP); // Da -1 a +1
+                inc = ratio * maxAngle;
+                
+                if (mP > mR) { 
+                    msg.style.background = "rgba(255, 65, 108, 0.3)"; 
+                    msg.innerHTML = "Vince la Forza Motrice!"; 
+                    eqSign.innerHTML = "&gt;";
+                } else { 
+                    msg.style.background = "rgba(52, 152, 219, 0.3)"; 
+                    msg.innerHTML = "Vince il Corpo Resistente!"; 
+                    eqSign.innerHTML = "&lt;";
+                }
+            }
+
+            beam.style.transform = "rotate(" + inc + "deg)";
+            document.getElementById('vectorP').style.height = Math.min(pVal * 0.8, 150) + "px";
+            document.getElementById('vectorR').style.height = Math.min(rVal * 0.8, 150) + "px";
+            
+            // I vettori forza devono puntare sempre dritti verso il basso (o l'alto) indipendentemente dall'inclinazione della trave
+            document.getElementById('vectorP').style.transform = "rotate(" + (-inc) + "deg)";
+            document.getElementById('vectorR').style.transform = "rotate(" + (-inc) + "deg)";
+        }
+
+        function avviaSfida() {
+            document.getElementById('sfidaArea').classList.add('active');
+            document.getElementById('gravity').value = "9.81"; 
+            var massa = Math.floor(Math.random() * 5 + 1) * 5; 
+            var Fr = massa * 9.81;
+            var br = Math.floor(Math.random() * 4 + 2); 
+            var bp = Math.floor(Math.random() * 4 + 2);
+            var Fm = (Fr * br) / bp;
+            
+            document.getElementById('inM').value = massa.toFixed(2); 
+            document.getElementById('inBr').value = br.toFixed(2); 
+            document.getElementById('inBp').value = bp.toFixed(2);
+            document.getElementById('inP').value = "10.00"; 
+            
+            document.getElementById('testoSfida').innerHTML = "Bilancia la leva trovando <strong>Fm</strong>.<br>Dati: Massa=" + massa + "kg (sulla Terra), br=" + br + "m, bm=" + bp + "m.";
+            calcolaFisica();
+        }
+        window.onload = function() { setTimeout(calcolaFisica, 300); };
+    </script>
+</body>
+</html>
